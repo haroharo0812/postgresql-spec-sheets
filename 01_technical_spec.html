@@ -1,0 +1,1578 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第I編 技術仕様書 — PostgreSQL 18</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="doc">
+
+<nav class="nav">
+  <a href="index.html">表紙・構成</a>
+  <a href="00_beginner_guide.html">第0編 初心者向け解説</a>
+  <a href="01_technical_spec.html" class="current">第I編 技術仕様書</a>
+  <a href="02_parameter_sheet.html">第II編 パラメータシート</a>
+  <a href="03_source_list.html">別冊 出典一覧表</a>
+</nav>
+
+<div class="docmeta">
+  <p class="kicker">DOCUMENT I / TECHNICAL SPECIFICATION</p>
+  <h1>PostgreSQL 18 技術仕様書<br><span style="font-size:18px;font-weight:600;color:var(--ink-2)">— Microsoft SQL Server との対比つき</span></h1>
+  <table>
+    <tr><th>文書番号</th><td>PG-SPEC-2026-01（v1.0）</td></tr>
+    <tr><th>作成日</th><td>2026-09-19</td></tr>
+    <tr><th>対象</th><td>PostgreSQL 18.6（2026-08-13 リリース）。あわせて 17／16／15／14 のサポート状況と、PostgreSQL 19 Beta 3 で予告されている変更を記載する</td></tr>
+    <tr><th>比較対象</th><td>Microsoft SQL Server 2025（17.x、2025-11-18 GA）系のドキュメント。読者の実務経験が SQL Server 2012 世代までであることを踏まえ、その世代から変わっていない基本概念を軸に対比する</td></tr>
+    <tr><th>構成</th><td>全 27 章。アーキテクチャ・物理構造・トランザクション・可用性・セキュリティ・運用・上限値を叙述形式で整理し、各章末に SQL Server との差分を示す。数値は第II編 パラメータシート、根拠 URL は別冊 出典一覧表に対応する</td></tr>
+    <tr><th>記載方針</th><td>PostgreSQL 公式ドキュメントおよび Microsoft Learn に記載がある内容のみを「確定」として記述する。公式記載を確認できなかった事項は第 27 章に「未確認事項」として明示し、本文では断定しない</td></tr>
+  </table>
+</div>
+
+<div class="toc">
+  <h2>目次</h2>
+  <ol>
+    <li><a href="#c1">製品概要・開発体制・ライセンス</a></li>
+    <li><a href="#c2">バージョン体系とサポートポリシー</a></li>
+    <li><a href="#c3">プロセスアーキテクチャとメモリ構成</a></li>
+    <li><a href="#c4">論理階層（クラスタ・データベース・スキーマ）</a></li>
+    <li><a href="#c5">物理ストレージ構造</a></li>
+    <li><a href="#c6">データ型</a></li>
+    <li><a href="#c7">文字セットと照合順序</a></li>
+    <li><a href="#c8">MVCC とトランザクション分離</a></li>
+    <li><a href="#c9">ロック管理</a></li>
+    <li><a href="#c10">VACUUM・凍結・XID 周回</a></li>
+    <li><a href="#c11">WAL とチェックポイント</a></li>
+    <li><a href="#c12">バックアップと PITR</a></li>
+    <li><a href="#c13">物理レプリケーションと高可用性</a></li>
+    <li><a href="#c14">論理レプリケーション</a></li>
+    <li><a href="#c15">インデックス</a></li>
+    <li><a href="#c16">クエリプランナ・統計・パラレルクエリ・JIT</a></li>
+    <li><a href="#c17">パーティショニング</a></li>
+    <li><a href="#c18">手続き言語・関数・トリガ</a></li>
+    <li><a href="#c19">SQL 機能</a></li>
+    <li><a href="#c20">認証</a></li>
+    <li><a href="#c21">ロール・権限・行レベルセキュリティ</a></li>
+    <li><a href="#c22">拡張機能</a></li>
+    <li><a href="#c23">監視と統計収集</a></li>
+    <li><a href="#c24">運用ツールとアップグレード</a></li>
+    <li><a href="#c25">上限値・制約一覧（SQL Server 対比）</a></li>
+    <li><a href="#c26">SQL Server からの移行観点</a></li>
+    <li><a href="#c27">制約事項・未確認事項</a></li>
+  </ol>
+</div>
+
+<h2 id="c1">1. 製品概要・開発体制・ライセンス</h2>
+
+<h3>1.1 開発体制</h3>
+<p>PostgreSQL は PostgreSQL Global Development Group（PGDG）が開発するオープンソースのオブジェクトリレーショナルデータベース管理システムである。単一のベンダーが所有する製品ではなく、メーリングリストとコミットフェストを基盤としたコミュニティ開発モデルで運営されている。</p>
+
+<h3>1.2 ライセンス</h3>
+<p>ライセンスは <strong>PostgreSQL License</strong>。公式サイトは「BSD ライセンスや MIT ライセンスに類する、寛容な（liberal）オープンソースライセンス」と説明している。著作権表記は次の 2 行から成る。</p>
+<ul>
+  <li>Portions Copyright © 1996-2026, The PostgreSQL Global Development Group</li>
+  <li>Portions Copyright © 1994, The Regents of the University of California</li>
+</ul>
+<p>条文の骨子は「いかなる目的でも、無償かつ書面による契約なしに、本ソフトウェアとその文書の使用・複製・改変・頒布を許諾する（上記の著作権表示と免責条項をすべての複製に含めることを条件とする）」であり、あわせて損害に対する一切の責任否認と、商品性・特定目的適合性の黙示保証の否認が置かれている。</p>
+
+<div class="cmp">
+<p><span class="h">SQL SERVER との対比</span>SQL Server は Enterprise／Standard／Web／Developer／Express のエディション区分を持ち、コアライセンスまたはサーバー＋CAL 方式で課金される。エディションによって利用可能な機能（可用性グループの構成、圧縮、パーティション分割の一部、コンピューティング容量の上限など）に差がある。<strong>PostgreSQL にはエディションの概念がなく、機能差による追加課金も存在しない。</strong>一方で、ベンダーによる保証・技術サポート・パッチ提供の契約もコミュニティ版には付属しないため、商用サポートが必要な場合は第三者ベンダーとの契約が別途必要になる。</p>
+</div>
+
+<h3>1.3 対応プラットフォーム</h3>
+<p>公式ドキュメントは、PostgreSQL 18 が Linux、Windows、FreeBSD、OpenBSD、NetBSD、DragonFlyBSD、macOS、Solaris、illumos の現行バージョンで動作することが期待できるとしている。CPU アーキテクチャは x86（32 ビット・64 ビット）、PowerPC、S/390、SPARC、ARM、MIPS、RISC-V に対応し、ビッグエンディアン・リトルエンディアンの双方を含む。これ以外の Unix 系システムでも動作する可能性はあるが、継続的なテストの対象ではない。</p>
+
+<div class="note">
+<p>サポート対象の Windows バージョンの具体的な下限（例：Windows Server 2016 以降など）は、本調査で参照した「Supported Platforms」の節には記載がなかった。プラットフォーム固有の注記は別節（Platform-Specific Notes）に分かれており、本書では未確認事項として第 27 章に記載する。</p>
+</div>
+
+<h2 id="c2">2. バージョン体系とサポートポリシー</h2>
+
+<h3>2.1 バージョン番号の構成</h3>
+<p>PostgreSQL 10 以降、バージョン番号は「メジャー.マイナー」の 2 部構成である（例：18.6）。メジャーバージョンは年 1 回（おおむね 9〜10 月）、マイナーバージョンは少なくとも 3 か月に 1 回リリースされる。重大なバグやセキュリティ修正がある場合は、スケジュール外のリリースが行われる。</p>
+
+<h3>2.2 サポート期間</h3>
+<p>公式のバージョンポリシーは「各メジャーバージョンを初回リリースから 5 年間サポートする。その後、最終マイナーバージョンをリリースして EOL となる」と定めている。</p>
+
+<table class="tbl">
+<thead><tr><th style="width:90px">メジャー</th><th style="width:110px">最新マイナー<br>（2026-09-19 時点）</th><th style="width:130px">初回リリース</th><th style="width:150px">最終リリース（EOL）</th><th>状態</th></tr></thead>
+<tbody>
+<tr><td><strong>19</strong></td><td>Beta 3（2026-08-13）</td><td>2026-09〜10 予定</td><td>—</td><td>ベータ。追加のベータとリリース候補を経て GA 予定</td></tr>
+<tr><td><strong>18</strong></td><td><strong>18.6</strong>（2026-08-13）</td><td>2025-09-25</td><td>2030-11-14</td><td>現行安定版</td></tr>
+<tr><td>17</td><td>17.11（2026-08-13）</td><td>2024-09-26</td><td>2029-11-08</td><td>サポート中</td></tr>
+<tr><td>16</td><td>16.15（2026-08-13）</td><td>2023-09-14</td><td>2028-11-09</td><td>サポート中</td></tr>
+<tr><td>15</td><td>15.19（2026-08-13）</td><td>2022-10-13</td><td>2027-11-11</td><td>サポート中</td></tr>
+<tr><td>14</td><td>14.24（2026-08-13）</td><td>2021-09-30</td><td><strong>2026-11-12</strong></td><td><strong>約 2 か月後に EOL</strong></td></tr>
+<tr><td>13</td><td>13.23</td><td>—</td><td>2025-11-13</td><td>EOL 済</td></tr>
+<tr><td>12</td><td>12.22</td><td>—</td><td>2024-11-21</td><td>EOL 済</td></tr>
+</tbody>
+</table>
+
+<h3>2.3 アップグレードの方式</h3>
+<table class="tbl">
+<thead><tr><th style="width:170px">種別</th><th>手順</th></tr></thead>
+<tbody>
+<tr><td class="term">マイナーアップグレード<br>（18.4 → 18.6 等）</td><td>dump/restore は不要。「サーバーを停止し、バイナリを入れ替え、再起動する」だけ。公式は「利用者は常に、当該メジャーバージョンの最新マイナーリリースを実行することを推奨する」としている</td></tr>
+<tr><td class="term">メジャーアップグレード<br>（17 → 18 等）</td><td><code>pg_dumpall</code> によるダンプ／リストア、<code>pg_upgrade</code>、または論理レプリケーションのいずれかが必要。中間バージョンを飛ばすことは可能だが、飛ばしたすべての版のリリースノートを確認する必要がある</td></tr>
+</tbody>
+</table>
+
+<div class="warn">
+<p><strong>マイナーリリースでも管理者の作業が必要になる場合がある。</strong>2026-08-13 の 18.6 は、リグレッションのため 18.5 を欠番として公開され、28 件の CVE を修正した。「Migration to Version 18.6」節には、①新パラメータ <code>output_plugin_libraries</code> の設定確認、②GIN インデックスを持つテーブルの <code>reltuples</code> 値の確認、③<code>btree_gist</code>／<code>ltree</code> で作成したインデックスの REINDEX、が必要になりうる旨が明記されている。詳細は第 24 章 24.4 に記載する。</p>
+</div>
+
+<h3>2.4 PostgreSQL 18 の主要強化点（公式アナウンス）</h3>
+<ul>
+  <li><strong>非同期 I/O（AIO）サブシステム。</strong>シーケンシャルスキャン、ビットマップヒープスキャン、VACUUM などで利用され、公式アナウンスはストレージからの読み取りで最大 3 倍の性能向上が示されたとしている</li>
+  <li><strong>pg_upgrade が最適化統計を保持する</strong></li>
+  <li><strong>スキップスキャン</strong>：複合 B-tree インデックスの先頭列に等値条件が無い場合でもインデックスを使える場面が拡大</li>
+  <li><strong><code>uuidv7()</code></strong>：タイムスタンプ順に並ぶ UUID の生成</li>
+  <li><strong>仮想生成列</strong>：読み取り時に計算する生成列。<strong>これが生成列の既定になった</strong></li>
+  <li><strong>OAuth 2.0 認証</strong></li>
+  <li><strong>RETURNING 句の OLD／NEW 対応</strong>（INSERT／UPDATE／DELETE／MERGE）</li>
+  <li><strong>時制制約</strong>：範囲に対する PRIMARY KEY／UNIQUE／FOREIGN KEY</li>
+</ul>
+
+<h3>2.5 PostgreSQL 18 の非互換変更（Migration to Version 18）</h3>
+<table class="tbl">
+<thead><tr><th style="width:230px">変更点</th><th>内容と影響</th></tr></thead>
+<tbody>
+<tr><td class="term">initdb の既定でデータチェックサムが有効</td><td><code>--no-data-checksums</code> で無効化できる。<strong>pg_upgrade はクラスタ間でチェックサム設定の一致を要求するため、チェックサム無効の旧クラスタからアップグレードする場合は新クラスタも無効で作る必要がある</strong></td></tr>
+<tr><td class="term">タイムゾーン略称の扱いの変更</td><td>セッションのタイムゾーンの略称を、サーバー変数 <code>timezone_abbreviations</code> より先に参照するようになった（従来は逆）</td></tr>
+<tr><td class="term">MD5 パスワード認証の非推奨化</td><td>将来のメジャーバージョンで削除予定。<code>CREATE ROLE</code>／<code>ALTER ROLE</code> で MD5 パスワードを設定すると非推奨警告が出る。<code>md5_password_warnings = off</code> で抑止可能</td></tr>
+<tr><td class="term">VACUUM／ANALYZE が継承子テーブルも処理</td><td>従来の挙動にするには新しい <code>ONLY</code> オプションを使う</td></tr>
+<tr><td class="term">COPY FROM の CSV で <code>\.</code> を EOF として扱わない</td><td>psql が STDIN から CSV を読む場合は依然 <code>\.</code> を EOF として扱う。<strong>古い psql から 18 サーバーへ接続すると <code>\copy</code> で問題が起きうる</strong>。また <code>\.</code> は単独行でなければならなくなった</td></tr>
+<tr><td class="term">UNLOGGED なパーティションテーブルの禁止</td><td>従来 <code>ALTER TABLE SET [UN]LOGGED</code> は何もせず、UNLOGGED なパーティションテーブルを作っても子テーブルは UNLOGGED にならなかった</td></tr>
+<tr><td class="term">AFTER トリガの実行ロール変更</td><td><strong>トリガイベントがキューに入った時点でアクティブだったロール</strong>で実行されるようになった（従来は実行時＝COMMIT 時点のロール）</td></tr>
+<tr><td class="term">GRANT／REVOKE のルール権限の削除</td><td>PostgreSQL 8.2 以降、機能していなかったもの</td></tr>
+<tr><td class="term">pg_backend_memory_contexts の変更</td><td><code>parent</code> 列を削除（<code>path</code> 列で代替）。<code>level</code> と <code>pg_log_backend_memory_contexts()</code> が 0 起点から <strong>1 起点</strong>に変更</td></tr>
+<tr><td class="term">全文検索が既定の照合プロバイダを使用</td><td>従来は常に libc を使っていた。<strong>ICU や builtin を既定プロバイダにしているクラスタでは、一部の全文検索関数と <code>pg_trgm</code> の挙動が変わりうる。pg_upgrade 後に全文検索・pg_trgm 関連インデックスの REINDEX が推奨される</strong></td></tr>
+</tbody>
+</table>
+
+<h3>2.6 PostgreSQL 19（Beta）で予告されている変更</h3>
+<p>2026-09-19 時点で PostgreSQL 19 は Beta 3 であり、GA は 2026 年 9〜10 月に予定されている。<strong>以下はベータ時点の情報であり、GA までに変更されうる。</strong></p>
+<table class="tbl">
+<thead><tr><th style="width:170px">分類</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td class="term">非互換（確定）</td><td><strong>RADIUS 認証の削除</strong>（「PostgreSQL は RADIUS を UDP 上でしかサポートしておらず、修正不能なほど安全でない」ため）。<strong>JIT を既定で無効化</strong>（コスト見積りが信頼できないと判断されたため、大規模分析クエリを多用するサイトは手動で有効化する必要がある）</td></tr>
+<tr><td class="term">MD5</td><td>削除はされず、<strong>MD5 認証成功後に警告を出す</strong>ようになる（<code>md5_password_warnings</code> で制御）</td></tr>
+<tr><td class="term">性能</td><td><code>io_method=worker</code> の自動スケール（<code>io_min_workers</code>／<code>io_max_workers</code>）、autovacuum の並列ワーカー（<code>autovacuum_max_parallel_workers</code>）とスコアリング方式、<strong><code>REPACK</code> コマンド（<code>CONCURRENTLY</code> 付きの無停止テーブル再構築）</strong>、外部キー検査を伴う INSERT の最大 2 倍高速化、<code>default_toast_compression</code> の既定が <strong>lz4</strong> へ変更</td></tr>
+<tr><td class="term">開発者向け</td><td>SQL/PGQ（プロパティグラフクエリ）、<code>UPDATE</code>／<code>DELETE</code> の <code>FOR PORTION OF</code>、<code>ALTER TABLE ... MERGE/SPLIT PARTITIONS</code>、<code>INSERT ... ON CONFLICT DO SELECT ... RETURNING</code>、<code>GROUP BY ALL</code>、<code>WAIT FOR LSN</code></td></tr>
+<tr><td class="term">論理レプリケーション</td><td><strong>シーケンスの複製</strong>、<code>CREATE PUBLICATION ... EXCEPT</code>、<code>CREATE SUBSCRIPTION ... SERVER</code>、<strong>再起動なしでの論理レプリケーション有効化（<code>wal_level</code> を <code>replica</code> のまま利用可能）</strong></td></tr>
+<tr><td class="term">運用</td><td><strong>データチェックサムの無停止での有効化・無効化</strong>、新統計ビュー <code>pg_stat_lock</code>／<code>pg_stat_recovery</code>、プロセス種別ごとの <code>log_min_messages</code>、SNI 対応の <code>pg_hosts.conf</code>、<code>password_expiration_warning_threshold</code>（既定 7 日）</td></tr>
+</tbody>
+</table>
+
+<h2 id="c3">3. プロセスアーキテクチャとメモリ構成</h2>
+
+<h3>3.1 プロセスモデル</h3>
+<p>PostgreSQL は<strong>マルチプロセスモデル</strong>を採用する。親プロセス（postmaster）が接続を受け付け、<strong>クライアント接続ごとに OS プロセス（バックエンドプロセス）を fork する</strong>。バックエンド同士は共有メモリセグメントを介して協調する。</p>
+
+<p>主なバックグラウンドプロセスは次のとおり。</p>
+<table class="tbl">
+<thead><tr><th style="width:230px">プロセス</th><th>役割</th></tr></thead>
+<tbody>
+<tr><td class="term">postmaster</td><td>接続受付、子プロセスの起動と監視、シャットダウン制御</td></tr>
+<tr><td class="term">backend</td><td>クライアント 1 接続につき 1 つ。SQL の解析・計画・実行</td></tr>
+<tr><td class="term">background writer</td><td>共有バッファ上のダーティページを少しずつ書き出す（<code>bgwriter_delay</code> 既定 200 ms）</td></tr>
+<tr><td class="term">checkpointer</td><td>チェックポイントの実行</td></tr>
+<tr><td class="term">WAL writer</td><td>WAL バッファを定期的にフラッシュ（<code>wal_writer_delay</code> 既定 200 ms）</td></tr>
+<tr><td class="term">autovacuum launcher / worker</td><td>自動 VACUUM／ANALYZE の起動と実行</td></tr>
+<tr><td class="term">archiver</td><td><code>archive_mode = on</code> 時の WAL アーカイブ</td></tr>
+<tr><td class="term">walsender / walreceiver</td><td>レプリケーションの送信側／受信側</td></tr>
+<tr><td class="term">startup</td><td>クラッシュリカバリ・アーカイブリカバリ・スタンバイでの WAL 適用</td></tr>
+<tr><td class="term">walsummarizer</td><td><code>summarize_wal = on</code> 時、増分バックアップ用の WAL 要約を生成</td></tr>
+<tr><td class="term">logical replication launcher / worker</td><td>論理レプリケーションの適用</td></tr>
+<tr><td class="term">io worker</td><td><span class="tag v18">18 新</span> <code>io_method = worker</code>（既定）時に非同期 I/O を担う。既定 3 プロセス（<code>io_workers</code>）</td></tr>
+<tr><td class="term">logger（logging collector）</td><td><code>logging_collector = on</code> 時に stderr を捕捉してファイルへ書き出す</td></tr>
+</tbody>
+</table>
+
+<h3>3.2 メモリ構成</h3>
+<table class="tbl">
+<thead><tr><th style="width:210px">領域</th><th style="width:110px">既定</th><th>性質</th></tr></thead>
+<tbody>
+<tr><td class="term">shared_buffers</td><td>128 MB</td><td>共有。テーブル・インデックスのページキャッシュ。<strong>サーバー起動時にのみ設定可能</strong></td></tr>
+<tr><td class="term">wal_buffers</td><td>-1（自動）</td><td>共有。未書き込み WAL データ用。自動時は <code>shared_buffers</code> の約 1/32（下限 64 kB、上限 WAL セグメント 1 個分＝通常 16 MB）</td></tr>
+<tr><td class="term">SLRU 各種バッファ</td><td>個別</td><td>共有。<code>commit_timestamp_buffers</code>、<code>multixact_member_buffers</code>（32）、<code>multixact_offset_buffers</code>（16）、<code>notify_buffers</code>（16）、<code>serializable_buffers</code>（32）、<code>subtransaction_buffers</code>、<code>transaction_buffers</code>。0 指定のものは <code>shared_buffers</code>/512（最大 1024 ブロック、最小 16）を要求する</td></tr>
+<tr><td class="term">work_mem</td><td>4 MB</td><td><strong>プロセスローカル。ソート・ハッシュなどの演算ごとに確保される</strong>。ハッシュ系は <code>hash_mem_multiplier</code>（既定 2.0）倍まで使える</td></tr>
+<tr><td class="term">maintenance_work_mem</td><td>64 MB</td><td>プロセスローカル。VACUUM、CREATE INDEX、ALTER TABLE ADD FOREIGN KEY で使用</td></tr>
+<tr><td class="term">temp_buffers</td><td>8 MB</td><td>プロセスローカル。一時テーブル専用のバッファ</td></tr>
+<tr><td class="term">autovacuum_work_mem</td><td>-1</td><td>-1 なら <code>maintenance_work_mem</code> を使用</td></tr>
+<tr><td class="term">logical_decoding_work_mem</td><td>64 MB</td><td>論理デコード時のメモリ上限</td></tr>
+</tbody>
+</table>
+
+<div class="warn">
+<p><strong><code>work_mem</code> は「接続ごと」ではなく「演算ごと」に確保される。</strong>1 クエリ内に複数のソート・ハッシュノードがあれば、その数だけ確保されうる。パラレルクエリではワーカーごとにも確保される。したがって最悪ケースのメモリ消費は <code>work_mem × 同時実行数 × 1 クエリあたりの演算数 × ワーカー数</code> のオーダーになる。</p>
+</div>
+
+<div class="cmp">
+<p><span class="h">SQL SERVER との対比</span>SQL Server は <code>max server memory</code> でインスタンス全体の上限を定め、バッファプールがほぼ全キャッシュを担う。<strong>PostgreSQL には「インスタンス全体のメモリ上限」に相当する設定がない。</strong><code>shared_buffers</code> は共有キャッシュの大きさを決めるだけで、その外側で OS ページキャッシュが二次キャッシュとして働くことを前提に設計されている。そのため <code>shared_buffers</code> に物理メモリの大半を割り当てる運用は想定されておらず、一般に 25% 程度から調整する。プランナへは <code>effective_cache_size</code>（既定 4 GB）で「OS キャッシュも含めた実効キャッシュ量」を伝える（これはメモリを確保する設定ではない）。</p>
+<p>また、SQL Server のスレッドモデル（ワーカースレッド＋スケジューラ）に対し、PostgreSQL はプロセスモデルである。接続コストが相対的に高く、数千接続を直接収容する設計には向かない。接続プールを前提とした設計が必要になる。</p>
+</div>
+
+<h2 id="c4">4. 論理階層（クラスタ・データベース・スキーマ）</h2>
+
+<h3>4.1 階層構造</h3>
+<div class="kv"><dl>
+<dt>データベースクラスタ</dt><dd>1 つのデータディレクトリ（PGDATA）と、それを管理する 1 組のサーバープロセス群。1 つの TCP ポートを持つ。SQL Server の「インスタンス」に対応する</dd>
+<dt>データベース</dt><dd>クラスタ内の独立した名前空間。<strong>1 接続は 1 データベースに固定され、クロスデータベースクエリはできない</strong></dd>
+<dt>スキーマ</dt><dd>データベース内の名前空間。SQL Server のスキーマとほぼ同義。既定で <code>public</code> が存在する</dd>
+<dt>オブジェクト</dt><dd>テーブル、ビュー、マテリアライズドビュー、シーケンス、関数、プロシージャ、型、演算子、インデックス、トリガなど</dd>
+</dl></div>
+
+<h3>4.2 テンプレートデータベース</h3>
+<table class="tbl">
+<thead><tr><th style="width:170px">データベース</th><th>役割</th><th style="width:210px">SQL Server 相当</th></tr></thead>
+<tbody>
+<tr><td class="term">template1</td><td><code>CREATE DATABASE</code> の既定の雛形。ここに作ったオブジェクト・拡張は以後の新規 DB に引き継がれる</td><td class="ms">model</td></tr>
+<tr><td class="term">template0</td><td>変更してはならない原本。符号化方式やロケールを変えて DB を作るときの雛形</td><td class="ms">—</td></tr>
+<tr><td class="term">postgres</td><td>管理用の既定接続先。ユーティリティやツールが接続先として使う</td><td class="ms">master（役割は一部のみ）</td></tr>
+</tbody>
+</table>
+
+<h3>4.3 検索パス（search_path）</h3>
+<p>既定値は <code>"$user", public</code>。修飾なしの名前を解決する順序を定め、<strong>新規オブジェクトの作成先は検索パスの先頭スキーマ</strong>になる。<code>ALTER DATABASE</code>／<code>ALTER ROLE</code>／関数定義の <code>SET search_path</code> で固定できる。<code>SECURITY DEFINER</code> 関数では、検索パスの乗っ取りを防ぐため明示的な固定が必須である。</p>
+
+<h3>4.4 テーブルスペース</h3>
+<p>テーブルスペースはファイルシステム上のディレクトリを指す仕組みで、テーブル・インデックス・データベース単位で配置先を指定できる。<code>default_tablespace</code>、<code>temp_tablespaces</code> で既定を制御する。SQL Server のファイルグループと異なり、<strong>複数ファイルへのストライピングやプロポーショナルフィルのような機構はない</strong>。</p>
+
+<h2 id="c5">5. 物理ストレージ構造</h2>
+
+<h3>5.1 データディレクトリ</h3>
+<table class="tbl">
+<thead><tr><th style="width:230px">パス</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td class="term">base/&lt;dboid&gt;/&lt;relfilenode&gt;</td><td>各データベースのテーブル・インデックスの実体。<strong>1 ファイルが 1 GB に達すると <code>.1</code>、<code>.2</code> と分割される</strong></td></tr>
+<tr><td class="term">base/pgsql_tmp</td><td>一時ファイル（ソート溢れ、ハッシュ溢れ）。<code>temp_tablespaces</code> で移動可能</td></tr>
+<tr><td class="term">global/</td><td>クラスタ共通のカタログ（pg_database、pg_authid など）と <code>pg_control</code></td></tr>
+<tr><td class="term">pg_wal/</td><td>WAL セグメント（既定 16 MB／個）</td></tr>
+<tr><td class="term">pg_xact/</td><td>トランザクションのコミット状態（旧 pg_clog）</td></tr>
+<tr><td class="term">pg_multixact/</td><td>マルチトランザクション（複数トランザクションによる行ロック）情報</td></tr>
+<tr><td class="term">pg_commit_ts/</td><td><code>track_commit_timestamp = on</code> 時のコミット時刻</td></tr>
+<tr><td class="term">pg_tblspc/</td><td>テーブルスペースへのシンボリックリンク</td></tr>
+<tr><td class="term">pg_stat/, pg_stat_tmp/</td><td>統計情報</td></tr>
+<tr><td class="term">pg_logical/, pg_replslot/</td><td>論理デコードとレプリケーションスロット</td></tr>
+<tr><td class="term">postgresql.conf / postgresql.auto.conf / pg_hba.conf / pg_ident.conf</td><td>設定ファイル。<code>postgresql.auto.conf</code> は <code>ALTER SYSTEM</code> の書き込み先で、<code>postgresql.conf</code> より優先される</td></tr>
+</tbody>
+</table>
+<p>各リレーションには本体のほかに <code>_fsm</code>（Free Space Map：空き領域マップ）と <code>_vm</code>（Visibility Map：可視性マップ）のフォークが付随する。</p>
+
+<h3>5.2 ページレイアウト</h3>
+<p>ページサイズは<strong>通常 8 kB</strong>で、サーバーのコンパイル時にのみ変更できる（1 つのインストール内で複数のページサイズを混在させることはできない）。</p>
+<table class="tbl">
+<thead><tr><th style="width:250px">要素</th><th style="width:130px">サイズ</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td class="term">PageHeaderData</td><td><strong>24 バイト</strong></td><td>LSN、チェックサム、フラグ、<code>pd_lower</code>／<code>pd_upper</code>／<code>pd_special</code>、ページサイズ・バージョン、プルーニングのヒント</td></tr>
+<tr><td class="term">ItemIdData（ラインポインタ）</td><td><strong>4 バイト／個</strong></td><td>(オフセット, 長さ) の組。その配列上の添字が CTID の後半（ページ番号＋アイテム識別子＝CTID）</td></tr>
+<tr><td class="term">空き領域</td><td>—</td><td>ラインポインタは先頭から、タプルは末尾から伸びる</td></tr>
+<tr><td class="term">タプル（行）</td><td>—</td><td><code>HeapTupleHeaderData</code>（<strong>多くの機種で 23 バイト</strong>の固定ヘッダ）＋任意の NULL ビットマップ＋任意の OID＋ユーザーデータ。ユーザーデータの開始位置 <code>t_hoff</code> は MAXALIGN の倍数でなければならない</td></tr>
+<tr><td class="term">special space</td><td>—</td><td>インデックス固有の領域。通常のテーブルでは空</td></tr>
+</tbody>
+</table>
+
+<h3>5.3 TOAST</h3>
+<p>TOAST（The Oversized-Attribute Storage Technique）は、ページに収まらない大きな値を自動的に圧縮・外部退避する仕組みである。</p>
+<table class="tbl">
+<thead><tr><th style="width:250px">項目</th><th>値・仕様</th></tr></thead>
+<tbody>
+<tr><td class="term">TOAST_TUPLE_THRESHOLD</td><td><strong>通常 2 kB</strong>。行の値がこれより大きくなると TOAST 処理が起動する</td></tr>
+<tr><td class="term">TOAST_TUPLE_TARGET</td><td><strong>通常 2 kB</strong>。行がこれより短くなるまで圧縮・外部退避を続ける。<code>ALTER TABLE ... SET (toast_tuple_target = N)</code> でテーブルごとに調整可能</td></tr>
+<tr><td class="term">TOAST_MAX_CHUNK_SIZE</td><td>外部退避時のチャンクサイズ。<strong>1 ページに 4 チャンク行が収まるよう約 2000 バイト</strong>に選ばれている</td></tr>
+<tr><td class="term">格納戦略</td><td><strong>PLAIN</strong>（圧縮も外部退避もしない。非 TOAST 対応型の唯一の戦略）／<strong>EXTENDED</strong>（圧縮と外部退避の両方。大半の TOAST 対応型の既定。まず圧縮し、なお大きければ外部退避）／<strong>EXTERNAL</strong>（外部退避のみ。<code>text</code>／<code>bytea</code> の部分文字列操作が速くなるが領域を消費）／<strong>MAIN</strong>（圧縮のみ。ただし行がページに収まらない最終手段としては外部退避も行われる）</td></tr>
+<tr><td class="term">値の上限</td><td>TOAST は varlena 長ワードの 2 ビットを使うため、<strong>TOAST 対応型の論理サイズは 1 GB（2<sup>30</sup>−1 バイト）に制限される</strong></td></tr>
+<tr><td class="term">圧縮方式</td><td>列ごとに <code>COMPRESSION</code> 列オプションで選択。既定は <code>default_toast_compression</code>（既定 <code>pglz</code>、<code>lz4</code> も選択可）。<span class="tag v19">19 予定</span> 既定が lz4 へ</td></tr>
+<tr><td class="term">ヒープに残る量</td><td>外部退避された可変長列は、ヒープタプル内に <strong>18 バイトのポインタ</strong>だけを残す</td></tr>
+</tbody>
+</table>
+
+<div class="cmp">
+<p><span class="h">SQL SERVER との対比</span>SQL Server の行サイズ上限は <strong>8,060 バイト</strong>で、これを超える可変長列は行オーバーフロー記憶域に押し出され、行内には 24 バイトのルートのみが残る。<code>varchar(max)</code>／<code>varbinary(max)</code>／<code>xml</code>／<code>text</code>／<code>image</code> は 2<sup>31</sup>−1 バイトまで格納できる。<strong>PostgreSQL は行サイズの明示的な上限を持たず、TOAST によって「1 ページに収まるまで自動的に退避する」ため、列定義の時点で行サイズを意識する必要が SQL Server より小さい。</strong>一方、1 列あたりの上限は 1 GB と SQL Server の 2 GB より小さい。</p>
+</div>
+
+<h3>5.4 HOT 更新と fillfactor</h3>
+<p>UPDATE は新しい行バージョンを書くため、原則としてすべてのインデックスを更新する必要がある。ただし<strong>「インデックス対象列が変更されておらず、かつ新しい行バージョンが同じページに収まる」場合は HOT（Heap-Only Tuple）更新となり、インデックス更新が不要になる</strong>。これを狙って同一ページに余白を残す設定が <code>fillfactor</code> である。</p>
+<table class="tbl">
+<thead><tr><th style="width:250px">対象</th><th style="width:110px">既定</th><th>範囲・備考</th></tr></thead>
+<tbody>
+<tr><td class="term">テーブルの fillfactor</td><td><strong>100</strong></td><td>10〜100。更新の多いテーブルでは 70〜90 に下げると HOT 更新が成立しやすくなる</td></tr>
+<tr><td class="term">B-tree インデックスの fillfactor</td><td><strong>90</strong></td><td>—</td></tr>
+</tbody>
+</table>
+
+<h2 id="c6">6. データ型</h2>
+
+<h3>6.1 組み込み型の一覧</h3>
+<table class="tbl">
+<thead><tr><th style="width:250px">型名</th><th style="width:160px">別名</th><th>説明</th></tr></thead>
+<tbody>
+<tr><td class="term">smallint / integer / bigint</td><td>int2 / int, int4 / int8</td><td>2／4／8 バイト符号付き整数</td></tr>
+<tr><td class="term">numeric / decimal</td><td>—</td><td>可変長・正確な数値</td></tr>
+<tr><td class="term">real / double precision</td><td>float4 / float, float8</td><td>4／8 バイト浮動小数点</td></tr>
+<tr><td class="term">smallserial / serial / bigserial</td><td>serial2 / serial4 / serial8</td><td>自動採番の擬似型</td></tr>
+<tr><td class="term">money</td><td>—</td><td>通貨額。ロケール依存で移植性が低い</td></tr>
+<tr><td class="term">character / character varying / text</td><td>char / varchar</td><td>固定長／可変長／無制限文字列</td></tr>
+<tr><td class="term">bytea</td><td>—</td><td>バイナリ列</td></tr>
+<tr><td class="term">boolean</td><td>bool</td><td>真偽値</td></tr>
+<tr><td class="term">date / time / timetz / timestamp / timestamptz / interval</td><td>—</td><td>日付・時刻系</td></tr>
+<tr><td class="term">json / jsonb</td><td>—</td><td>テキスト JSON／分解済みバイナリ JSON</td></tr>
+<tr><td class="term">xml</td><td>—</td><td>XML データ</td></tr>
+<tr><td class="term">uuid</td><td>—</td><td>UUID</td></tr>
+<tr><td class="term">bit / bit varying</td><td>varbit</td><td>固定長／可変長ビット列</td></tr>
+<tr><td class="term">point / line / lseg / box / path / polygon / circle</td><td>—</td><td>幾何型</td></tr>
+<tr><td class="term">inet / cidr / macaddr / macaddr8</td><td>—</td><td>ネットワークアドレス型</td></tr>
+<tr><td class="term">tsvector / tsquery</td><td>—</td><td>全文検索用</td></tr>
+<tr><td class="term">pg_lsn</td><td>—</td><td>WAL のログシーケンス番号</td></tr>
+<tr><td class="term">pg_snapshot</td><td>—</td><td>ユーザーレベルのトランザクション ID スナップショット（<code>txid_snapshot</code> は非推奨）</td></tr>
+</tbody>
+</table>
+<p>このほか、<strong>範囲型</strong>（<code>int4range</code>、<code>tstzrange</code> など）、<strong>多重範囲型</strong>、<strong>配列型</strong>（すべての型に自動生成される）、<strong>複合型</strong>、<strong>列挙型</strong>、<strong>ドメイン</strong>が利用できる。</p>
+
+<h3>6.2 数値型の諸元</h3>
+<table class="tbl">
+<thead><tr><th style="width:190px">型</th><th style="width:100px">サイズ</th><th>範囲</th></tr></thead>
+<tbody>
+<tr><td class="term">smallint</td><td>2 バイト</td><td>-32768 〜 +32767</td></tr>
+<tr><td class="term">integer</td><td>4 バイト</td><td>-2147483648 〜 +2147483647</td></tr>
+<tr><td class="term">bigint</td><td>8 バイト</td><td>-9223372036854775808 〜 +9223372036854775807</td></tr>
+<tr><td class="term">numeric / decimal</td><td>可変長</td><td>小数点前 131072 桁、小数点後 16383 桁まで。<strong>明示できる精度（p）の上限は 1000</strong>、スケール（s）は -1000〜1000（負のスケールは PostgreSQL の拡張）</td></tr>
+<tr><td class="term">real</td><td>4 バイト</td><td>精度 6 桁</td></tr>
+<tr><td class="term">double precision</td><td>8 バイト</td><td>精度 15 桁</td></tr>
+<tr><td class="term">smallserial / serial / bigserial</td><td>2 / 4 / 8 バイト</td><td>1〜32767 / 1〜2147483647 / 1〜9223372036854775807</td></tr>
+</tbody>
+</table>
+<p><code>numeric</code> と浮動小数点型は <code>Infinity</code>／<code>-Infinity</code>／<code>NaN</code> を扱える（SQL に書くときは引用符が必要）。並べ替えと木構造インデックスにおいて、<strong>PostgreSQL は NaN を互いに等しく、かつすべての非 NaN 値より大きいものとして扱う</strong>。</p>
+<p>シーケンスを使う採番では、<strong>挿入トランザクションがロールバックしても採番済みの値は消費される</strong>ため、行削除がなくても欠番が生じうる（SQL Server の IDENTITY と同じ性質）。</p>
+
+<h3>6.3 日付・時刻型の諸元</h3>
+<table class="tbl">
+<thead><tr><th style="width:230px">型</th><th style="width:90px">サイズ</th><th style="width:120px">下限</th><th style="width:130px">上限</th><th>解像度</th></tr></thead>
+<tbody>
+<tr><td class="term">timestamp [without time zone]</td><td>8 バイト</td><td>4713 BC</td><td>294276 AD</td><td>1 マイクロ秒</td></tr>
+<tr><td class="term">timestamp with time zone</td><td>8 バイト</td><td>4713 BC</td><td>294276 AD</td><td>1 マイクロ秒</td></tr>
+<tr><td class="term">date</td><td>4 バイト</td><td>4713 BC</td><td>5874897 AD</td><td>1 日</td></tr>
+<tr><td class="term">time [without time zone]</td><td>8 バイト</td><td>00:00:00</td><td>24:00:00</td><td>1 マイクロ秒</td></tr>
+<tr><td class="term">time with time zone</td><td>12 バイト</td><td>00:00:00+1559</td><td>24:00:00-1559</td><td>1 マイクロ秒</td></tr>
+<tr><td class="term">interval</td><td>16 バイト</td><td>-178000000 年</td><td>178000000 年</td><td>1 マイクロ秒</td></tr>
+</tbody>
+</table>
+<p>タイムゾーン付きの値は<strong>内部的にすべて UTC で保持され、入力時に指定または想定されたタイムゾーンは保存されない</strong>。表示時に <code>TimeZone</code> 設定に従って変換される。<code>interval</code> は「月・日・マイクロ秒」の 3 フィールドで保持される（月の日数が一定でなく、夏時間により 1 日が 23 時間や 25 時間になりうるため）。</p>
+
+<h3>6.4 JSON</h3>
+<p><code>json</code> は入力テキストの正確な複製を保持し、処理関数が実行のたびに再パースする。<code>jsonb</code> は分解済みバイナリ形式で保持するため、入力時の変換オーバーヘッドによりわずかに遅いが、再パースが不要なため処理は大幅に高速で、<strong>インデックスをサポートする</strong>。公式は「一般に、ほとんどのアプリケーションは jsonb での格納を選ぶべきである（オブジェクトキーの順序に関するレガシーな前提など、かなり特殊な要件がある場合を除く）」としている。</p>
+<p>GIN 演算子クラスは 2 種類。</p>
+<ul>
+  <li><strong>jsonb_ops（既定）</strong>：各キーと各値に独立したインデックス項目を作る。<code>?</code>、<code>?|</code>、<code>?&amp;</code>、<code>@&gt;</code>、<code>@?</code>、<code>@@</code> に対応。柔軟だがサイズが大きい</li>
+  <li><strong>jsonb_path_ops</strong>：値のみに項目を作り、値とそのキーパスをハッシュ化する。<code>@&gt;</code>、<code>@?</code>、<code>@@</code> のみ対応。公式は「同じデータに対する jsonb_ops インデックスより通常はるかに小さく、とくに頻出キーを含むクエリで検索の特異性が優れる」と述べている。反面、空の構造（<code>{"a": {}}</code>）を効率的に索引できない</li>
+</ul>
+<p><code>jsonpath</code> 型により SQL/JSON パス言語が使える。添字記法（<code>jsonb['key']['sub']</code>）による取り出しと更新にも対応する。</p>
+
+<h2 id="c7">7. 文字セットと照合順序</h2>
+
+<h3>7.1 符号化方式</h3>
+<p>符号化方式（エンコーディング）は<strong>データベース単位</strong>で決まり、<code>initdb</code> または <code>CREATE DATABASE</code> で指定する。日本語環境では UTF8 が事実上の標準である。<code>client_encoding</code> により、クライアントとの間で自動変換が行われる。</p>
+
+<div class="cmp">
+<p><span class="h">SQL SERVER との対比</span>SQL Server は <code>char</code>／<code>varchar</code>（コードページ依存）と <code>nchar</code>／<code>nvarchar</code>（Unicode）を型レベルで区別し、照合順序を列単位に持てる。<strong>PostgreSQL は「型による Unicode の区別」を持たず、データベース全体の符号化方式で決まる。</strong>照合順序は列単位・式単位で指定できる点は共通する。</p>
+</div>
+
+<h3>7.2 照合順序プロバイダ</h3>
+<p>照合順序オブジェクトは、次のいずれかのプロバイダにより提供される。</p>
+<table class="tbl">
+<thead><tr><th style="width:150px">プロバイダ</th><th>説明</th></tr></thead>
+<tbody>
+<tr><td class="term">libc</td><td>OS の C ライブラリのロケール（<code>setlocale()</code>）を利用する。<code>LC_COLLATE</code> と <code>LC_CTYPE</code> の組み合わせに対応する。<strong>initdb の既定プロバイダ</strong></td></tr>
+<tr><td class="term">icu</td><td>外部の ICU ライブラリが提供する名前付きコレータに対応する。より高度な機能を提供する</td></tr>
+<tr><td class="term">builtin</td><td>PostgreSQL 組み込み。<code>initdb --locale-provider=builtin</code> で選択できる</td></tr>
+</tbody>
+</table>
+<p>全プラットフォームで利用できる組み込み照合順序として、<code>unicode</code>（Unicode 照合アルゴリズム。ICU が必要）、<code>ucs_basic</code>（コードポイント順、UTF8 のみ）、<code>pg_unicode_fast</code>（コードポイント順＋Unicode 完全大文字小文字マッピング、UTF8 のみ）、<code>pg_c_utf8</code>（コードポイント順＋Unicode 単純大文字小文字マッピング、UTF8 のみ）、<code>C</code>／<code>POSIX</code>（バイト値順）、<code>default</code>（データベース作成時のロケール）がある。</p>
+
+<h3>7.3 決定的／非決定的照合順序</h3>
+<p><strong>決定的照合順序</strong>は「同じバイト列である場合にのみ等しい」と判定する。<strong>非決定的照合順序</strong>は異なるバイト列でも等しいと判定しうる（大文字小文字やアクセントを無視する比較など）。</p>
+<pre><code>CREATE COLLATION case_insensitive
+  (provider = icu, locale = 'und-u-ks-level2', deterministic = false);
+CREATE COLLATION ignore_accents
+  (provider = icu, locale = 'und-u-ks-level1-kc-true', deterministic = false);</code></pre>
+<div class="warn">
+<p>公式は「とくに、B-tree は非決定的照合順序を使うインデックスで重複排除（deduplication）を使えない」と明記している。大文字小文字を区別しない検索を多用する設計では、インデックスサイズと性能への影響を評価する必要がある。実装の選択肢は、①<code>lower()</code> による式インデックス、②<code>citext</code> 拡張、③非決定的 ICU 照合順序、の 3 つである。</p>
+</div>
+
+<h3>7.4 照合順序の衝突</h3>
+<p>式の中で複数の照合順序が現れる場合、明示的に導出された照合順序が複数あって一致しなければエラーになる。暗黙の照合順序が衝突した場合もエラーになる（<code>COLLATE</code> 句で解決する）。</p>
+
+<div class="note">
+<p>照合順序プロバイダのバージョン変更（OS の glibc 更新や ICU の更新）により、既存インデックスの整合性が失われる可能性が実務上知られている。本調査で参照した「Collation Support」の節には、この点に関する明示的な記述を確認できなかったため、第 27 章に未確認事項として記載する。</p>
+</div>
+
+<h2 id="c8">8. MVCC とトランザクション分離</h2>
+
+<h3>8.1 MVCC の基本</h3>
+<p>PostgreSQL は多版型同時実行制御（MVCC）を採用する。各トランザクションはスナップショットを持ち、そのスナップショットから見える行バージョンのみを読む。読み取りは書き込みをブロックせず、書き込みは読み取りをブロックしない。</p>
+<p>行バージョンはヒープ（テーブル本体）に追記される。UPDATE は「旧バージョンに削除マークを付け、新バージョンを追加する」操作であり、DELETE は「削除マークを付ける」操作である。不要になった行バージョン（dead tuple）は VACUUM が回収する（第 10 章）。</p>
+
+<h3>8.2 分離レベル</h3>
+<p>PostgreSQL は SQL 標準の 4 レベルすべての要求を受け付けるが、<strong>内部的には 3 つの異なるレベルのみが実装されており、Read Uncommitted は Read Committed と同じ挙動になる</strong>。</p>
+
+<table class="tbl">
+<thead><tr><th style="width:170px">分離レベル</th><th style="width:22%">ダーティリード</th><th style="width:17%">反復不能読み取り</th><th style="width:22%">ファントムリード</th><th>直列化異常</th></tr></thead>
+<tbody>
+<tr><td class="term">Read uncommitted</td><td>許容されるが PostgreSQL では発生しない</td><td>起こりうる</td><td>起こりうる</td><td>起こりうる</td></tr>
+<tr><td class="term">Read committed（既定）</td><td>起こらない</td><td>起こりうる</td><td>起こりうる</td><td>起こりうる</td></tr>
+<tr><td class="term">Repeatable read</td><td>起こらない</td><td>起こらない</td><td>許容されるが PostgreSQL では発生しない</td><td>起こりうる</td></tr>
+<tr><td class="term">Serializable</td><td>起こらない</td><td>起こらない</td><td>起こらない</td><td>起こらない</td></tr>
+</tbody>
+</table>
+<p>公式は「PostgreSQL の Repeatable Read の実装はファントムリードを許さない。標準は『特定の分離レベルで起きてはならない異常』を規定しているため、より強い保証を与えることは許容される」と説明している。</p>
+
+<h4>Read Committed</h4>
+<p>既定の分離レベル。「<code>SELECT</code> クエリ（<code>FOR UPDATE/SHARE</code> なし）は、<strong>そのクエリが開始する前にコミットされたデータのみを見る</strong>。未コミットのデータや、クエリ実行中に並行トランザクションがコミットした変更は決して見ない」。同一トランザクション内の連続した SELECT が異なるデータを見ることがある。</p>
+
+<h4>Repeatable Read</h4>
+<p>「トランザクション開始前にコミットされたデータのみを見る」。より厳密には<strong>「トランザクション内の最初のトランザクション制御以外の文の開始時点」</strong>のスナップショットを見る。実装は学術的にスナップショット分離（Snapshot Isolation）として知られる技法による。</p>
+<p>更新が並行トランザクションと競合した場合は次のエラーになる。</p>
+<pre><code>ERROR:  could not serialize access due to concurrent update</code></pre>
+<p>公式は「アプリケーションがこのエラーメッセージを受け取ったら、現在のトランザクションを中止し、トランザクション全体を最初からやり直すべきである」としている。</p>
+
+<h4>Serializable</h4>
+<p>Repeatable Read と同じ動作に加え、「並行する直列化可能トランザクションの集合の実行が、すべての可能な直列（1 つずつ）実行と矛盾する結果になりうる条件」を監視する。実装は SSI（Serializable Snapshot Isolation）で、<strong>述語ロック</strong>を用いる。述語ロックは <code>pg_locks</code> ビューに <code>SIReadLock</code> モードとして現れる。</p>
+<pre><code>ERROR:  could not serialize access due to read/write dependencies among transactions</code></pre>
+<p><code>READ ONLY</code> トランザクションは、直列化異常につながる競合がもはや起きえないと判定できれば、完了前に SIRead ロックを解放できる。実際、多くの READ ONLY トランザクションは開始時点でその事実を確立し、述語ロックをまったく取らずに済む。<code>SERIALIZABLE READ ONLY DEFERRABLE</code> を明示要求すると、その事実が確立できるまでブロックする（<strong>Serializable がブロックし Repeatable Read がブロックしない唯一のケース</strong>）。</p>
+
+<div class="cmp">
+<p><span class="h">SQL SERVER との対比</span>同名でも実装が異なるため、移行時にはとくに注意が必要である。</p>
+<table class="tbl">
+<thead><tr><th style="width:150px">レベル</th><th class="ms" style="width:42%">SQL Server</th><th class="pg">PostgreSQL</th></tr></thead>
+<tbody>
+<tr><td class="term">READ COMMITTED</td><td class="ms">既定。<code>READ_COMMITTED_SNAPSHOT</code> が OFF（SQL Server の既定）なら共有ロックで実装され、他トランザクションの更新中行の読み取りはブロックされる。ON なら行バージョン管理となり、文の開始時点の一貫したスナップショットを見る</td><td class="pg">既定。常に行バージョンで実装。ブロックされない。SQL Server の RCSI ON に近い</td></tr>
+<tr><td class="term">REPEATABLE READ</td><td class="ms">読み取った全データに共有ロックを掛けトランザクション終了まで保持。他トランザクションの新規挿入は可能なためファントムが起こりうる</td><td class="pg">スナップショット分離。ファントムも起こらない。更新競合時は 40001 で失敗し、<strong>再試行が必須</strong></td></tr>
+<tr><td class="term">SNAPSHOT</td><td class="ms">独立したレベルとして存在。<code>ALLOW_SNAPSHOT_ISOLATION</code> を ON にする必要がある。バージョンストアは <strong>tempdb</strong></td><td class="pg">同名のレベルはない。REPEATABLE READ が相当。行バージョンはテーブル本体に置かれる</td></tr>
+<tr><td class="term">SERIALIZABLE</td><td class="ms">キー範囲ロックで実装。すべての SELECT に <code>HOLDLOCK</code> を付けたのと同じ効果。最も制限的で並行性が低い</td><td class="pg">SSI。読み取りをブロックしないが、コミット時に直列化異常で失敗しうる。<strong>再試行が必須</strong></td></tr>
+<tr><td class="term">READ UNCOMMITTED</td><td class="ms"><code>NOLOCK</code> 相当。ダーティリードが起こる</td><td class="pg">受け付けるが READ COMMITTED として動作。<strong>ダーティリードは起こらない</strong></td></tr>
+</tbody>
+</table>
+<p><strong>移行時の実務上の要点：</strong>SQL Server の <code>WITH (NOLOCK)</code> を多用していたコードは、PostgreSQL では単に削除すればよい（MVCC により読み取りがブロックされないため）。逆に、SQL Server で REPEATABLE READ／SERIALIZABLE を使っていたコードは、PostgreSQL では<strong>直列化失敗（SQLSTATE 40001）に対する再試行ロジックをアプリケーションに追加しなければならない</strong>。これは PostgreSQL 移行で見落とされやすい設計変更である。</p>
+</div>
+
+<h2 id="c9">9. ロック管理</h2>
+
+<h3>9.1 テーブルレベルロック</h3>
+<p>8 つのモードがあり、競合関係が定義されている。実務で押さえるべきものは次のとおり。</p>
+<table class="tbl">
+<thead><tr><th style="width:250px">モード</th><th>取得する主な操作</th></tr></thead>
+<tbody>
+<tr><td class="term">ACCESS SHARE</td><td><code>SELECT</code></td></tr>
+<tr><td class="term">ROW SHARE</td><td><code>SELECT FOR UPDATE</code>／<code>FOR SHARE</code> 系</td></tr>
+<tr><td class="term">ROW EXCLUSIVE</td><td><code>INSERT</code>／<code>UPDATE</code>／<code>DELETE</code>／<code>MERGE</code></td></tr>
+<tr><td class="term">SHARE UPDATE EXCLUSIVE</td><td><code>VACUUM</code>（FULL でない）、<code>ANALYZE</code>、<code>CREATE INDEX CONCURRENTLY</code>、<code>REINDEX CONCURRENTLY</code>、<code>ALTER TABLE ... DETACH PARTITION CONCURRENTLY</code>、一部の <code>ALTER TABLE</code></td></tr>
+<tr><td class="term">SHARE</td><td><code>CREATE INDEX</code>（CONCURRENTLY でない）</td></tr>
+<tr><td class="term">SHARE ROW EXCLUSIVE</td><td><code>CREATE TRIGGER</code>、一部の <code>ALTER TABLE</code></td></tr>
+<tr><td class="term">EXCLUSIVE</td><td><code>REFRESH MATERIALIZED VIEW CONCURRENTLY</code></td></tr>
+<tr><td class="term">ACCESS EXCLUSIVE</td><td><code>DROP TABLE</code>、<code>TRUNCATE</code>、<code>REINDEX</code>、<code>CLUSTER</code>、<code>VACUUM FULL</code>、多くの <code>ALTER TABLE</code>。<strong>SELECT を含むあらゆるアクセスと競合する</strong></td></tr>
+</tbody>
+</table>
+
+<h3>9.2 行レベルロック</h3>
+<p><code>FOR UPDATE</code>／<code>FOR NO KEY UPDATE</code>／<code>FOR SHARE</code>／<code>FOR KEY SHARE</code> の 4 モード。<code>NOWAIT</code>（待たずにエラー）と <code>SKIP LOCKED</code>（ロック済み行を飛ばす）が指定できる。行ロックの数は<strong>メモリ上のロックテーブルで管理されず、行自体に記録される</strong>ため、件数の上限はない。</p>
+
+<h3>9.3 ロック関連パラメータ</h3>
+<table class="tbl">
+<thead><tr><th style="width:290px">パラメータ</th><th style="width:90px">既定</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td class="term">deadlock_timeout</td><td>1s</td><td>デッドロック検査を始めるまでの待ち時間。<code>log_lock_waits</code> のしきい値も兼ねる。小さすぎると検査のオーバーヘッドが増える</td></tr>
+<tr><td class="term">max_locks_per_transaction</td><td>64</td><td>共有ロックテーブルの総容量は <code>max_locks_per_transaction ×（サーバープロセス数＋準備済みトランザクション数）</code>。<strong>「平均」の制限であり、個々のトランザクションは全体が収まる限り超過できる</strong>。行ロックは対象外。<strong>スタンバイではプライマリ以上の値が必要</strong></td></tr>
+<tr><td class="term">max_pred_locks_per_transaction</td><td>64</td><td>述語ロックテーブルの容量。同じ計算式</td></tr>
+<tr><td class="term">max_pred_locks_per_relation</td><td>-2</td><td>負値なら <code>max_pred_locks_per_transaction ÷ 絶対値</code>。既定は 64÷2＝32</td></tr>
+<tr><td class="term">max_pred_locks_per_page</td><td>2</td><td>1 ページ内で昇格せずに保持できる行数</td></tr>
+</tbody>
+</table>
+
+<div class="cmp">
+<p><span class="h">SQL SERVER との対比</span>SQL Server は行ロックがページ・テーブルロックにエスカレーションする（既定で 5,000 ロック程度が目安）。<strong>PostgreSQL にはロックエスカレーションがない。</strong>行ロックは行自体に記録されるため件数制限がなく、「大量更新でテーブルロックに昇格して他をブロックする」という SQL Server 特有の現象は起きない。一方、<code>max_locks_per_transaction</code> が不足すると <code>out of shared memory</code> エラーになるため、<strong>パーティションを多数持つテーブルを 1 トランザクションで触る場合は増やす必要がある</strong>（各パーティションが個別のロック対象になるため）。</p>
+</div>
+
+<h2 id="c10">10. VACUUM・凍結・XID 周回</h2>
+
+<h3>10.1 VACUUM の目的</h3>
+<p>公式は次の 4 点を挙げている。</p>
+<ol>
+  <li>更新・削除された行が占めるディスク領域の回収または再利用</li>
+  <li>クエリプランナが使うデータ統計の更新</li>
+  <li>インデックスオンリースキャンを高速化する可視性マップの更新</li>
+  <li>トランザクション ID 周回によるデータ損失の防止</li>
+</ol>
+
+<h3>10.2 VACUUM と VACUUM FULL</h3>
+<table class="tbl">
+<thead><tr><th style="width:150px">観点</th><th style="width:40%">VACUUM</th><th>VACUUM FULL</th></tr></thead>
+<tbody>
+<tr><td class="term">領域</td><td class="pg">再利用可能とマークするのみ。末尾のページ以外は OS に返さない</td><td class="pg">テーブルを再構築して圧縮し、OS に領域を返す</td></tr>
+<tr><td class="term">ロック</td><td class="pg">本番稼働と並行実行できる（SELECT／INSERT／UPDATE／DELETE は通常どおり動作する）</td><td class="pg"><strong>ACCESS EXCLUSIVE ロックを要求し、他のすべての操作をブロックする</strong></td></tr>
+<tr><td class="term">速度</td><td class="pg">大幅に速い</td><td class="pg">大幅に遅い</td></tr>
+<tr><td class="term">推奨</td><td class="pg">日常的に使う（autovacuum に任せる）</td><td class="pg">避ける。必要な場合のみ使用</td></tr>
+</tbody>
+</table>
+
+<h3>10.3 トランザクション ID 周回</h3>
+<p>XID は 32 ビットであり、<strong>約 40 億トランザクションで一周する</strong>。任意の通常 XID から見て 20 億個が過去、20 億個が未来として比較されるため、<strong>少なくとも 20 億トランザクションに 1 回は凍結が必要</strong>になる。凍結には特別な XID である <code>FrozenTransactionId</code>（通常の比較規則に従わず、常にすべての通常 XID より古いとみなされる）が使われる。</p>
+
+<table class="tbl">
+<thead><tr><th style="width:250px">段階・パラメータ</th><th style="width:150px">値</th><th>挙動</th></tr></thead>
+<tbody>
+<tr><td class="term">autovacuum_freeze_max_age</td><td>2 億（既定）<br>最大 20 億</td><td>この年齢を超えたテーブルは強制的に anti-wraparound VACUUM の対象になる。既定値は <code>pg_xact</code> 約 50 MB、<code>pg_commit_ts</code> 約 2 GB に相当（最大値なら約 500 MB／約 20 GB）</td></tr>
+<tr><td class="term">警告</td><td>周回まで 4000 万</td><td><code>WARNING: database "mydb" must be vacuumed within 39985967 transactions</code></td></tr>
+<tr><td class="term">緊急停止</td><td>周回まで 300 万未満</td><td><code>ERROR: database is not accepting commands that assign new transaction IDs ...</code>。<strong>読み取り専用トランザクションのみ許可される</strong>。300 万の安全余裕は管理者が対処するための時間である</td></tr>
+<tr><td class="term">vacuum_failsafe_age</td><td>16 億（既定）</td><td>超過するとコスト遅延やインデックス掃除を省略し、凍結を最優先するフェイルセーフモードに入る</td></tr>
+</tbody>
+</table>
+
+<h3>10.4 マルチトランザクション（multixact）周回</h3>
+<p>複数トランザクションによる行ロックは <code>pg_multixact</code> 配下に 32 ビットカウンタで記録され、同様の周回対策が必要になる。警告は周回まで 4000 万、緊急停止は 300 万未満で、しきい値は <code>autovacuum_multixact_freeze_max_age</code>（既定 4 億）などで制御する。<strong>multixact メンバーの記憶域が約 10 GB を超えると、全テーブルでアグレッシブ VACUUM がより頻繁に実行される</strong>。最大記憶域は約 20 GB。</p>
+
+<h3>10.5 autovacuum</h3>
+<p>autovacuum ランチャーが各データベースに対してワーカーを起動する。ワーカーは <code>autovacuum_naptime ÷ N</code> 秒ごとに 1 つ起動される（N はデータベース数）。</p>
+
+<pre><code>VACUUM のしきい値
+  = Minimum( autovacuum_vacuum_max_threshold,
+             autovacuum_vacuum_threshold
+             + autovacuum_vacuum_scale_factor × タプル数 )
+
+VACUUM（挿入）のしきい値
+  = autovacuum_vacuum_insert_threshold
+    + autovacuum_vacuum_insert_scale_factor × タプル数
+      × (1 - pg_class.relallfrozen / pg_class.relpages)
+
+ANALYZE のしきい値
+  = autovacuum_analyze_threshold
+    + autovacuum_analyze_scale_factor × タプル数</code></pre>
+
+<p>autovacuum に関する重要な挙動：</p>
+<ul>
+  <li><strong>パーティションテーブル自体は処理せず、パーティション（子テーブル）のみを処理する。</strong>パーティションテーブルの統計は自動では取得されないため、<strong>手動で ANALYZE する必要がある</strong></li>
+  <li>一時テーブルにはアクセスできない。セッション内の SQL コマンドで処理する</li>
+  <li>通常、ワーカーは他の操作をブロックしない（SHARE UPDATE EXCLUSIVE と競合するロックを要求する操作は除く）</li>
+  <li><strong>anti-wraparound の autovacuum は中断できない</strong></li>
+  <li>短時間に複数の大テーブルが対象になると、全ワーカーが長時間占有されうる</li>
+</ul>
+
+<div class="note">
+<p><strong>PostgreSQL 18 における autovacuum の変更点：</strong><code>autovacuum_worker_slots</code>（既定 16、再起動が必要）が追加され、<code>autovacuum_max_workers</code>（既定 3）がスロット数の範囲内でリロードにより変更できるようになった。また <code>autovacuum_vacuum_max_threshold</code>（既定 1 億、-1 で無制限）が追加され、超大規模テーブルで比例しきい値が実質的に機能しなくなる問題が緩和された。<code>vacuum_max_eager_freeze_failure_rate</code>（既定 0.03）により、積極的な凍結（eager freeze）の試行率を制御できる。<code>autovacuum_vacuum_cost_delay</code> の既定は 2 ms である。</p>
+</div>
+
+<h3>10.6 VACUUM を妨げる要因</h3>
+<p>VACUUM は「どのトランザクションからも見えなくなった行バージョン」しか回収できない。したがって、古いスナップショットを保持し続ける次の要素が VACUUM の効果を無効化する。</p>
+<ul>
+  <li>長時間実行中のトランザクション（<code>pg_stat_activity.xact_start</code> で監視）</li>
+  <li><code>idle in transaction</code> 状態の放置セッション（<code>idle_in_transaction_session_timeout</code> で対処）</li>
+  <li>放置されたレプリケーションスロット（<code>pg_replication_slots</code>。18 では <code>idle_replication_slot_timeout</code> で自動無効化できる）</li>
+  <li><code>hot_standby_feedback = on</code> のスタンバイでの長時間クエリ</li>
+  <li>放置された準備済みトランザクション（<code>pg_prepared_xacts</code>）</li>
+</ul>
+
+<div class="cmp">
+<p><span class="h">SQL SERVER との対比</span>SQL Server では、行バージョンは tempdb のバージョンストアに置かれ、ゴーストレコードはゴーストクリーンアップタスクが回収する。いずれもバックグラウンドで自動処理され、<strong>DBA が日常的に意識する対象ではない</strong>。PostgreSQL では VACUUM が明示的な運用項目であり、<strong>「autovacuum が健全に回っているか」の監視は必須の定常業務になる</strong>。これは SQL Server からの移行時に運用設計へ新規追加すべき最大の項目である。監視すべき指標は <code>pg_stat_user_tables</code> の <code>n_dead_tup</code>／<code>last_autovacuum</code>／<code>autovacuum_count</code>、および <code>age(relfrozenxid)</code> である。</p>
+<p>一方、SQL Server 特有の「インデックス断片化に対する定期的な REBUILD／REORGANIZE」に相当する定型作業は PostgreSQL には基本的にない。必要に応じて <code>REINDEX CONCURRENTLY</code> を使う。</p>
+</div>
+
+<h2 id="c11">11. WAL とチェックポイント</h2>
+
+<h3>11.1 WAL の原則</h3>
+<p>公式は WAL の中心原則を次のように述べている。「データファイル（テーブルとインデックスが存在する場所）への変更は、<strong>その変更がログに記録された後</strong>、すなわち変更を記述した WAL レコードが永続ストレージへフラッシュされた後にのみ書き込まれなければならない」。</p>
+<p>この保証により、クラッシュ時には WAL からロールフォワード（REDO）して復旧できる。また「トランザクションのコミットを保証するために WAL ファイルだけをフラッシュすればよく、そのトランザクションが変更したすべてのデータファイルをフラッシュする必要がない」ため、ディスク書き込みが大幅に減る。さらに「多数の小さな並行トランザクションを処理しているとき、WAL ファイルの 1 回の fsync が多数のトランザクションのコミットに十分たりうる」。</p>
+
+<h3>11.2 WAL の構成</h3>
+<table class="tbl">
+<thead><tr><th style="width:250px">項目</th><th>仕様</th></tr></thead>
+<tbody>
+<tr><td class="term">配置</td><td><code>pg_wal</code> ディレクトリ。クラスタ全体で 1 系列</td></tr>
+<tr><td class="term">セグメントサイズ</td><td>既定 16 MB。<code>initdb --wal-segsize</code> で 1〜1024 MB の 2 のべき乗に設定可能。<strong>初期化後は変更できない</strong></td></tr>
+<tr><td class="term">wal_level</td><td><code>minimal</code>／<code>replica</code>（既定）／<code>logical</code>。再起動が必要</td></tr>
+<tr><td class="term">full_page_writes</td><td>既定 on。<strong>チェックポイント後にページを最初に変更する際、ページ全体を WAL に書き出す</strong>。部分書き込み（torn page）対策</td></tr>
+<tr><td class="term">wal_compression</td><td>既定 off。<code>pglz</code>／<code>lz4</code>／<code>zstd</code> でフルページイメージを圧縮できる</td></tr>
+<tr><td class="term">synchronous_commit</td><td>既定 on。<code>off</code>／<code>local</code>／<code>remote_write</code>／<code>on</code>／<code>remote_apply</code></td></tr>
+</tbody>
+</table>
+
+<h3>11.3 チェックポイント</h3>
+<p>「チェックポイントは <code>checkpoint_timeout</code> 秒ごと、または <code>max_wal_size</code> を超過しそうな場合の、いずれか早い方で開始される」。前回のチェックポイント以降に WAL が書かれていなければ、<code>checkpoint_timeout</code> が経過しても新しいチェックポイントはスキップされる。<code>CHECKPOINT</code> コマンドで手動実行もできる。</p>
+
+<p>チェックポイントの処理：①ダーティなデータページをすべてディスクへフラッシュ、②WAL に特別なチェックポイントレコードを書く、③クラッシュリカバリでは最新のチェックポイントレコードから REDO 開始点を決定する、④REDO レコードより前の WAL セグメントは（アーカイブ中でなければ）再利用・削除できる。</p>
+
+<h4>full_page_writes との相互作用</h4>
+<p>「データページの整合性を保証するため、各チェックポイント後にデータページが最初に変更されると、ページ全体の内容がログに記録される。この場合、<strong>チェックポイント間隔を短くすると WAL への出力量が増え、間隔を短くする目的を部分的に打ち消し、いずれにせよディスク I/O が増える</strong>」。つまり「復旧時間を短くしたいからチェックポイント間隔を詰める」という判断は、WAL 量の増加という副作用を伴う。</p>
+
+<h4>チェックポイントの分散</h4>
+<p><code>checkpoint_completion_target</code>（既定 0.9）は、ダーティバッファの書き出しをチェックポイント間隔の何割の時間で終えるかを指定する。「既定値 0.9 では、PostgreSQL は次のスケジュールされたチェックポイントの少し前（前回のチェックポイント所要時間の約 90% あたり）に各チェックポイントを完了させることが期待できる」。公式は「1.0 まで設定できるが、チェックポイントにはダーティバッファの書き出し以外の活動も含まれるため、通常は 0.9（既定値）より高くしないことが推奨される」としている。</p>
+
+<h3>11.4 WAL ファイルの保持量</h3>
+<p><code>pg_wal</code> 内のセグメント数は <code>min_wal_size</code>、<code>max_wal_size</code>、過去の WAL 生成量から決まる。</p>
+<ul>
+  <li><code>max_wal_size</code>（既定 1 GB）を超えると、下回るまで不要セグメントを削除する</li>
+  <li>その下では「次のチェックポイントまでに必要と見積もられる分の WAL ファイルを再利用し、残りを削除する。見積もりは過去のチェックポイントサイクルで使われた WAL ファイル数の移動平均に基づく」</li>
+  <li><code>min_wal_size</code>（既定 80 MB）分は、アイドル時でも常に再利用用に確保される</li>
+  <li><code>wal_keep_size</code> は <code>max_wal_size</code> とは独立に働き、「直近 <code>wal_keep_size</code> メガバイト分の WAL ファイルに加えて、さらに 1 つの WAL ファイルが常に保持される」</li>
+  <li>このほか、WAL アーカイブ未完了、レプリケーションスロットの保持要求、WAL 要約（<code>summarize_wal</code>）によっても保持される</li>
+</ul>
+
+<div class="warn">
+<p><strong><code>pg_wal</code> の枯渇はサーバー停止に直結する。</strong>最も多い原因は、①<code>archive_command</code> の失敗（アーカイブが成功するまで削除できない）、②放置されたレプリケーションスロット、である。②に対しては <code>max_slot_wal_keep_size</code>（既定 -1＝無制限）を必ず設定し、18 では <code>idle_replication_slot_timeout</code>（既定 0＝無効）の利用も検討する。</p>
+</div>
+
+<div class="cmp">
+<p><span class="h">SQL SERVER との対比</span></p>
+<table class="tbl">
+<thead><tr><th style="width:190px">観点</th><th class="ms" style="width:40%">SQL Server</th><th class="pg">PostgreSQL</th></tr></thead>
+<tbody>
+<tr><td class="term">ログの単位</td><td class="ms">データベースごと（.ldf）</td><td class="pg">クラスタ全体で 1 系列（pg_wal）</td></tr>
+<tr><td class="term">復旧モデル</td><td class="ms">SIMPLE／FULL／BULK_LOGGED を DB 単位で選択。SIMPLE はログバックアップ不可・PITR 不可・可用性グループやログ配布も不可</td><td class="pg"><strong>相当する概念がない</strong>。常に FULL 相当。<code>wal_level</code> は「WAL に何を書くか」を決めるだけ</td></tr>
+<tr><td class="term">最小ログ記録</td><td class="ms">BULK_LOGGED で一括操作を最小ログ化できる</td><td class="pg"><code>wal_level = minimal</code> かつ同一トランザクション内で作成したテーブルへの一括ロードでは WAL を省略できる（<code>wal_skip_threshold</code>）。ただしレプリケーション・PITR は不可になる</td></tr>
+<tr><td class="term">ログ切り捨て</td><td class="ms">FULL ではログバックアップで切り捨て。取らないとログが無限に増える</td><td class="pg">チェックポイントで自動的に再利用・削除。<strong>「ログバックアップを取らないとログが溢れる」という現象は起きない</strong>（代わりにアーカイブ失敗とスロット滞留で溢れる）</td></tr>
+<tr><td class="term">チェックポイント制御</td><td class="ms">間接チェックポイント（<code>TARGET_RECOVERY_TIME</code>）</td><td class="pg"><code>checkpoint_timeout</code>＋<code>max_wal_size</code>＋<code>checkpoint_completion_target</code></td></tr>
+<tr><td class="term">ページ破損対策</td><td class="ms">ページチェックサム（既定 ON）。torn page 検出</td><td class="pg">データチェックサム（<strong>18 の initdb 既定で有効</strong>）＋<code>full_page_writes</code></td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="c12">12. バックアップと PITR</h2>
+
+<h3>12.1 3 つの方式</h3>
+<table class="tbl">
+<thead><tr><th style="width:190px">方式</th><th>概要</th></tr></thead>
+<tbody>
+<tr><td class="term">SQL ダンプ</td><td><code>pg_dump</code>／<code>pg_dumpall</code>。オブジェクト定義とデータを SQL 文または独自アーカイブ形式で出力する。ダンプ開始時点の一貫したスナップショットを提供する。小規模 DB とバージョン間の可搬性に適する</td></tr>
+<tr><td class="term">ファイルシステムレベルバックアップ</td><td>データディレクトリを直接コピーする。<strong>データベースを正常に停止しているか、専用の手順（低レベルバックアップ API）を使う必要がある</strong>。大規模 DB では高速だが可搬性が低い</td></tr>
+<tr><td class="term">継続的アーカイブと PITR</td><td>WAL を継続的にアーカイブし、ベースバックアップと組み合わせて任意時点へ復旧する。増分バックアップと低レベルバックアップ API を含む。最も包括的な復旧オプションを提供する</td></tr>
+</tbody>
+</table>
+
+<h3>12.2 pg_dump</h3>
+<p>公式は「pg_dump は PostgreSQL データベースをエクスポートするユーティリティである。<strong>データベースが並行して使用されていても一貫したエクスポートを行う。pg_dump は他のユーザー（読み手・書き手を問わず）のデータベースアクセスをブロックしない</strong>」と述べている。一方で「pg_dump は一般に、本番データベースの定常的なバックアップを取るための適切な選択肢ではない」とも明記している。</p>
+
+<table class="tbl">
+<thead><tr><th style="width:150px">形式</th><th style="width:100px">指定</th><th style="width:100px">並列ダンプ</th><th style="width:110px">選択的リストア</th><th>備考</th></tr></thead>
+<tbody>
+<tr><td class="term">プレーン</td><td><code>-Fp</code>（既定）</td><td>不可</td><td>不可</td><td>psql で復元する SQL テキスト</td></tr>
+<tr><td class="term">カスタム</td><td><code>-Fc</code></td><td>不可</td><td><strong>可</strong></td><td>既定で圧縮。<code>pg_restore</code> で並列復元（<code>-j</code>）が可能</td></tr>
+<tr><td class="term">ディレクトリ</td><td><code>-Fd</code></td><td><strong>可（-j）</strong></td><td><strong>可</strong></td><td><code>-f</code> の指定が必須</td></tr>
+<tr><td class="term">tar</td><td><code>-Ft</code></td><td>不可</td><td>限定的</td><td>圧縮なし</td></tr>
+</tbody>
+</table>
+
+<p>重要な注意点：</p>
+<ul>
+  <li><strong>pg_dump は 1 つのデータベースしかダンプしない。ロール（ユーザー）やテーブルスペースといったクラスタ全体のオブジェクトは含まれない。</strong>クラスタ全体には <code>pg_dumpall</code> を使う</li>
+  <li>ダンプ対象オブジェクトに <strong>ACCESS SHARE ロック</strong>を取る。並列ダンプ中に他クライアントが排他ロックを要求するとデッドロックになりうるため、pg_dump は <code>NOWAIT</code> で検知して中断する</li>
+  <li>ラージオブジェクトは既定で含まれる（<code>-n</code>／<code>-t</code>／<code>--schema-only</code>／<code>--statistics-only</code>／<code>--no-data</code> 指定時を除く）</li>
+  <li><strong>セキュリティ警告：</strong>「ダンプの復元は、復元先でソース側スーパーユーザーが選んだ任意のコードを実行させる。部分ダンプ・部分復元でもこれは制限されない。ソースのスーパーユーザーが信頼できない場合、復元前にダンプされた SQL 文を検査しなければならない」</li>
+</ul>
+
+<h3>12.3 pg_basebackup</h3>
+<p>稼働中のクラスタのベースバックアップを取得する。他のクライアントに影響を与えない。<strong>常にクラスタ全体が対象で、個々のデータベースやオブジェクトだけを取ることはできない</strong>（それには pg_dump を使う）。</p>
+<table class="tbl">
+<thead><tr><th style="width:230px">オプション</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td class="term">-F p / -F t</td><td>プレーン（ソースと同じ配置のディレクトリ）／tar。<code>-D -</code> で標準出力へのパイプも可能</td></tr>
+<tr><td class="term">-z / -Z method[:level]</td><td>圧縮。<code>gzip</code>／<code>lz4</code>／<code>zstd</code>／<code>none</code>。<code>server-gzip</code> のようにサーバー側圧縮も指定できる。<strong>圧縮は tar 形式でのみ有効</strong></td></tr>
+<tr><td class="term">-X stream（既定）/ fetch / none</td><td>WAL の取得方法。<code>stream</code> は第 2 の接続で並行取得（レプリケーションスロットを 2 つ使用）。<code>fetch</code> はバックアップ完了後にまとめて取得（<code>wal_keep_size</code> を十分に設定する必要がある）</td></tr>
+<tr><td class="term">-R</td><td><code>standby.signal</code> と接続設定を書き込み、<strong>そのままスタンバイとして起動できる状態にする</strong></td></tr>
+<tr><td class="term">-S slot / -C</td><td>名前付きレプリケーションスロットの使用／作成</td></tr>
+<tr><td class="term">-c fast / spread</td><td>チェックポイントの方式。<code>spread</code> が既定で通常運用への影響が小さい</td></tr>
+<tr><td class="term">-i &lt;manifest&gt;</td><td><strong>増分バックアップ（17 以降）</strong>。前回の <code>backup_manifest</code> を参照し、変更ブロックのみ取得する。事前に <code>summarize_wal = on</code> が必要。復元前に <code>pg_combinebackup</code> で結合する</td></tr>
+<tr><td class="term">-r rate</td><td>転送レート制限</td></tr>
+</tbody>
+</table>
+<p>スタンバイからバックアップを取る場合の制約：バックアップ履歴ファイルが作られない、WAL ファイルの切り替えを強制できない（プライマリで <code>pg_switch_wal()</code> が必要な場合がある）、バックアップ中にスタンバイが昇格すると失敗する、<strong>すべての WAL レコードがフルページ書き込みを含む必要がある（プライマリで <code>full_page_writes = on</code> が必須）</strong>。</p>
+
+<h3>12.4 PITR</h3>
+<pre><code># 1. アーカイブの有効化（再起動が必要）
+wal_level = replica
+archive_mode = on
+archive_command = '...'        # または archive_library
+
+# 2. ベースバックアップ
+pg_basebackup -D /backup/base -Ft -z -Xs
+
+# 3. 復旧時：復旧先に展開し、postgresql.conf に設定して recovery.signal を置く
+restore_command = '...'
+recovery_target_time = '2026-09-19 14:30:00+09'
+recovery_target_inclusive = on          # 既定
+recovery_target_action = 'promote'      # 既定は pause</code></pre>
+<p><code>recovery_target</code>／<code>recovery_target_lsn</code>／<code>recovery_target_name</code>／<code>recovery_target_time</code>／<code>recovery_target_xid</code> は<strong>同時に 1 つしか指定できず、いずれもサーバー起動時にのみ設定できる</strong>。<code>recovery_target_timeline</code> の既定は <code>latest</code>。</p>
+
+<div class="cmp">
+<p><span class="h">SQL SERVER との対比</span></p>
+<table class="tbl">
+<thead><tr><th style="width:190px">観点</th><th class="ms" style="width:40%">SQL Server</th><th class="pg">PostgreSQL</th></tr></thead>
+<tbody>
+<tr><td class="term">実行方法</td><td class="ms"><code>BACKUP DATABASE</code>／<code>RESTORE DATABASE</code>（T-SQL）</td><td class="pg"><strong>SQL コマンドは存在しない。</strong>すべて外部コマンド（pg_dump／pg_basebackup／OS のコピー）</td></tr>
+<tr><td class="term">粒度</td><td class="ms">データベース単位。ファイル・ファイルグループ単位、部分バックアップも可能</td><td class="pg">論理はデータベース／テーブル単位、<strong>物理・PITR はクラスタ単位のみ</strong></td></tr>
+<tr><td class="term">差分／増分</td><td class="ms">差分バックアップ（前回完全以降）</td><td class="pg">増分バックアップ（17 以降、<code>pg_basebackup -i</code>＋<code>pg_combinebackup</code>）</td></tr>
+<tr><td class="term">PITR</td><td class="ms">FULL 復旧モデル＋ログバックアップ＋<code>STOPAT</code></td><td class="pg">WAL アーカイブ＋ベースバックアップ＋<code>recovery_target_*</code></td></tr>
+<tr><td class="term">圧縮・暗号化</td><td class="ms"><code>WITH COMPRESSION</code>、バックアップ暗号化に対応</td><td class="pg">圧縮は pg_dump／pg_basebackup のオプション。<strong>バックアップ暗号化の組み込み機能はない</strong>（外部ツールかファイルシステム／ストレージ側で実施）</td></tr>
+<tr><td class="term">検証</td><td class="ms"><code>RESTORE VERIFYONLY</code>、<code>CHECKSUM</code></td><td class="pg"><code>pg_verifybackup</code>（backup_manifest に基づく検証）</td></tr>
+<tr><td class="term">単一 DB の巻き戻し</td><td class="ms">可能</td><td class="pg"><strong>不可。</strong>クラスタ全体を別所に復元してから論理エクスポートする手順になる</td></tr>
+</tbody>
+</table>
+<p>実務では <strong>pgBackRest</strong>、<strong>Barman</strong> といった外部バックアップ管理ツールにより、世代管理・保持期間・並列化・検証・リポジトリ暗号化を実現するのが一般的である（いずれも本書の調査対象外）。</p>
+</div>
+
+<h2 id="c13">13. 物理レプリケーションと高可用性</h2>
+
+<h3>13.1 公式が示す HA 方式の比較</h3>
+<p>公式ドキュメントは、PostgreSQL で利用できる可用性・負荷分散・レプリケーションの方式を 8 種類に整理している。</p>
+<table class="tbl">
+<thead><tr><th style="width:210px">方式</th><th style="width:170px">代表例</th><th>通信手段・特徴</th></tr></thead>
+<tbody>
+<tr><td class="term">共有ディスクフェイルオーバー</td><td>NAS</td><td>共有ディスク。フェイルオーバーが最速で同期オーバーヘッドがないが、ストレージ層が単一障害点になる。<strong>特別なハードウェアが必要</strong></td></tr>
+<tr><td class="term">ファイルシステムレプリケーション</td><td>DRBD</td><td>ディスクブロック単位。書き込み順序の一貫性が必要。レプリカは読み取り専用にもできない</td></tr>
+<tr><td class="term">WAL シッピング（ストリーミング）</td><td><strong>組み込み</strong></td><td>WAL。ファイルベース／ストリーミングの両方に対応し、ホットスタンバイで読み取り可能。同期・非同期を選べる。<strong>プライマリへのオーバーヘッドがない</strong>。粒度はクラスタ全体</td></tr>
+<tr><td class="term">論理レプリケーション</td><td><strong>組み込み</strong>、pglogical</td><td>論理デコード。<strong>テーブル単位の粒度</strong>。複数プライマリ構成も可能だが<strong>競合解決が必要</strong></td></tr>
+<tr><td class="term">トリガベースレプリケーション</td><td>Londiste、Slony</td><td>テーブル行。テーブル単位、非同期バッチのためデータ損失の可能性あり</td></tr>
+<tr><td class="term">SQL ベースミドルウェア</td><td>pgpool-II</td><td>SQL。全クエリを横取りする。非決定的関数や 2 相コミットの扱いに注意が必要</td></tr>
+<tr><td class="term">非同期マルチマスタ</td><td>Bucardo</td><td>テーブル行。切断環境に強いが競合解決が必要</td></tr>
+<tr><td class="term">同期マルチマスタ</td><td>—</td><td><strong>PostgreSQL がネイティブに提供していない</strong>（アプリケーションレベルの 2 相コミットが必要）</td></tr>
+</tbody>
+</table>
+
+<h3>13.2 ストリーミングレプリケーションの構成</h3>
+<p>スタンバイのデータディレクトリに <code>standby.signal</code> を置き、<code>primary_conninfo</code> で接続先を指定する。<code>restore_command</code> を併用するとアーカイブからの取得もできる。<code>recovery_target_timeline</code> は既定 <code>latest</code> で、高可用構成ではこれが適切である。</p>
+
+<p>レプリケーションスロットは「プライマリが、すべてのスタンバイが受信し終えるまで WAL セグメントを削除しないこと、およびスタンバイが切断されていてもリカバリ競合を起こしうる行を削除しないことを、自動的に保証する仕組み」である。</p>
+<pre><code>-- プライマリ側
+SELECT * FROM pg_create_physical_replication_slot('node_a_slot');
+-- スタンバイ側
+primary_slot_name = 'node_a_slot'</code></pre>
+<p>公式は「<code>pg_wal</code> が満杯になるのを防ぐため <code>max_slot_wal_keep_size</code> を使うこと」と注意している。</p>
+
+<p>レプリケーション用のロールは <code>REPLICATION</code> 属性を持つ専用ロールとし、<strong>スーパーユーザーにはしない</strong>ことが推奨されている。<code>pg_hba.conf</code> では次のように記述する。</p>
+<pre><code>host    replication     repl    192.168.1.100/32    scram-sha-256</code></pre>
+
+<h3>13.3 カスケードレプリケーション</h3>
+<p>カスケードスタンバイはレプリケーション接続を受け付け、下流のスタンバイへ WAL を転送する。これによりプライマリへの直接接続数を減らせる。設定には <code>max_wal_senders</code> と <code>hot_standby</code>、および認証設定が必要である。「カスケードスタンバイは、プライマリから受信した WAL レコードだけでなく、アーカイブから復元したものも送信する」。</p>
+
+<h3>13.4 同期レプリケーション</h3>
+<table class="tbl">
+<thead><tr><th style="width:190px">synchronous_commit</th><th>コミット応答を返す条件</th></tr></thead>
+<tbody>
+<tr><td class="term">off</td><td>ローカル WAL のフラッシュも待たない。クラッシュ時に直近のコミットを失う可能性がある（データベースの一貫性は保たれる）</td></tr>
+<tr><td class="term">local</td><td>ローカル WAL のフラッシュまで</td></tr>
+<tr><td class="term">remote_write</td><td>スタンバイの OS バッファへの書き込みまで（より弱い保証）</td></tr>
+<tr><td class="term">on（既定）</td><td>プライマリとスタンバイの両方でディスクへフラッシュされるまで</td></tr>
+<tr><td class="term">remote_apply</td><td>スタンバイで再生され、スタンバイのクエリから可視になるまで</td></tr>
+</tbody>
+</table>
+<pre><code>synchronous_standby_names = 'FIRST 2 (s1, s2, s3)'   -- 優先順位方式
+synchronous_standby_names = 'ANY 2 (s1, s2, s3)'     -- クォーラム方式</code></pre>
+<p>公式は「同期レプリケーションは、アプリケーションが許容できる性能を得るために、スタンバイサーバーの綿密な計画と配置を必要とする。待機自体はシステム資源を使わないが、<strong>転送が確認されるまでトランザクションのロックは保持され続ける</strong>」と注意している。</p>
+
+<h3>13.5 自動フェイルオーバー</h3>
+<div class="warn">
+<p><strong>PostgreSQL の組み込み機能には、自動フェイルオーバーとクライアント接続の自動切り替えが含まれていない。</strong>提供されるのは WAL の転送・適用と、<code>pg_ctl promote</code>（または <code>pg_promote()</code>）による昇格までである。自動化には Patroni、repmgr、pg_auto_failover、pgpool-II といった外部ソフトウェアが必要になる。クライアント側の切り替えは libpq の複数ホスト指定（<code>host=a,b</code>＋<code>target_session_attrs=read-write</code>）か、外部のロードバランサで行う。<strong>これらはいずれも本書の調査対象外であり、採用時には別途の評価が必要である。</strong></p>
+</div>
+
+<h3>13.6 SQL Server Always On 可用性グループとの対比</h3>
+<table class="tbl">
+<thead><tr><th style="width:210px">観点</th><th class="ms" style="width:38%">SQL Server Always On AG</th><th class="pg">PostgreSQL ストリーミングレプリケーション</th></tr></thead>
+<tbody>
+<tr><td class="term">レプリカ数</td><td class="ms">プライマリ 1＋セカンダリ 1〜8（合計最大 9）。<strong>同期コミットはプライマリを含め最大 5</strong>（SQL Server 2019 以降。2017 では 3）</td><td class="pg">明示的な上限規定はなく <code>max_wal_senders</code>（既定 10）で制御。カスケードにより実質的に拡張可能</td></tr>
+<tr><td class="term">保護単位</td><td class="ms">可用性データベース群（一緒にフェイルオーバーする）</td><td class="pg">クラスタ全体</td></tr>
+<tr><td class="term">クラスタ基盤</td><td class="ms"><strong>WSFC が必須</strong>（Linux では Pacemaker）。各レプリカは同一 WSFC の別ノードに置く必要がある</td><td class="pg">不要</td></tr>
+<tr><td class="term">自動フェイルオーバー</td><td class="ms">同期コミット＋フェイルオーバーモード自動で対応。同期済みであること、WSFC クォーラムがあること等が条件</td><td class="pg"><strong>組み込みでは非対応</strong></td></tr>
+<tr><td class="term">クライアント切り替え</td><td class="ms">可用性グループリスナー（VNN＋VIP＋TCP ポート）。読み取り専用ルーティングあり</td><td class="pg">組み込みの仕組みなし</td></tr>
+<tr><td class="term">読み取り可能セカンダリ</td><td class="ms">対応（設定により制御）</td><td class="pg">対応（<code>hot_standby</code> 既定 on）</td></tr>
+<tr><td class="term">セカンダリでのバックアップ</td><td class="ms">ログバックアップとコピーオンリー完全バックアップが可能</td><td class="pg"><code>pg_basebackup</code> をスタンバイに向けられる（第 12 章の制約あり）</td></tr>
+<tr><td class="term">自動ページ修復</td><td class="ms">対応（読めないページを他レプリカから取得）</td><td class="pg"><strong>非対応</strong></td></tr>
+<tr><td class="term">セッションタイムアウト</td><td class="ms">既定 10 秒（最小 5 秒）</td><td class="pg"><code>wal_sender_timeout</code>／<code>wal_receiver_timeout</code> 既定 60 秒</td></tr>
+<tr><td class="term">エディション要件</td><td class="ms">Enterprise（Standard は「基本可用性グループ」で 1 DB・2 レプリカまで）</td><td class="pg">なし</td></tr>
+</tbody>
+</table>
+
+<h2 id="c14">14. 論理レプリケーション</h2>
+
+<h3>14.1 モデル</h3>
+<p>パブリッシュ／サブスクライブモデルである。1 つ以上のサブスクライバが、パブリッシャ上の 1 つ以上のパブリケーションを購読する。初期にテーブルデータのスナップショットがコピーされ、以後の変更が継続的に送られる。サブスクライバは受け取ったデータを再パブリッシュしてカスケード構成にできる。</p>
+<p>DML（INSERT／UPDATE／DELETE）はパブリッシャと同じ順序で適用される。主な用途は、増分変更の配信、個々の変更に対するトリガ発火、複数データベースの統合、<strong>異なるメジャーバージョン・異なるプラットフォーム間のレプリケーション</strong>、行・列レベルのアクセス制御である。</p>
+<p>要件は、①パブリッシャ側で <code>wal_level = logical</code>、②テーブルにレプリカアイデンティティ（通常は主キー）が定義されていること。</p>
+
+<h3>14.2 制限事項（公式）</h3>
+<ol>
+  <li><strong>スキーマと DDL コマンドは複製されない。</strong>初期スキーマは <code>pg_dump --schema-only</code> で手動コピーし、その後のスキーマ変更も手動で同期を保つ必要がある</li>
+  <li><strong>シーケンスデータは複製されない。</strong>serial／identity 列を支えるシーケンスのデータはテーブルの一部として複製されるが、シーケンス自体はサブスクライバ上で開始値を示したままになる。<strong>スイッチオーバーやフェイルオーバーを意図する場合は手動でシーケンスを更新する必要がある</strong></li>
+  <li><code>TRUNCATE</code> の複製は<strong>サポートされる</strong>が、外部キーで接続されたテーブル群を切り詰める際には注意が必要。切り詰め対象のテーブルの一部が、サブスクリプションに含まれないテーブルへの外部キーリンクを持つ場合、切り詰めは失敗する</li>
+  <li><strong>ラージオブジェクトは複製されない。</strong>通常のテーブルにデータを格納する以外の回避策はない</li>
+  <li><strong>複製がサポートされるのはテーブル（パーティションテーブルを含む）のみ。</strong>ビュー、マテリアライズドビュー、外部テーブルなど他の種類のリレーションを複製しようとするとエラーになる</li>
+  <li>パーティションテーブル間の複製では、既定でパブリッシャ側のリーフパーティションから発生するため、<strong>リーフパーティションがサブスクライバ側にも有効な対象テーブルとして存在する必要がある</strong>。<code>publish_via_partition_root</code> でルート表のアイデンティティを使うこともできる</li>
+  <li><code>REPLICA IDENTITY FULL</code> を使う場合、<code>point</code> や <code>box</code> のように B-tree／Hash の既定演算子クラスを持たないデータ型の属性を含むテーブルでは、UPDATE／DELETE をサブスクライバに適用できない。主キーまたはレプリカアイデンティティを定義することで回避できる</li>
+</ol>
+
+<h3>14.3 関連機能</h3>
+<ul>
+  <li><strong>行フィルタ・列リスト</strong>：パブリケーション定義で複製対象の行・列を絞り込める</li>
+  <li><strong>フェイルオーバースロット</strong>：スロットの <code>failover</code> 属性と <code>sync_replication_slots</code>（既定 off）により、物理スタンバイへ論理スロットを同期できる。<code>synchronized_standby_slots</code> と併用する</li>
+  <li><strong>pg_createsubscriber</strong>（17 以降）：物理スタンバイを論理レプリケーションのサブスクライバに変換する</li>
+  <li><strong>18 のパラメータ分離</strong>：サブスクライバ側の <code>max_active_replication_origins</code>（既定 10）が <code>max_replication_slots</code> から分離された</li>
+</ul>
+
+<div class="warn">
+<p><strong>18.6 での重要な変更：</strong>CVE-2026-6471 の修正として、論理デコードの出力プラグインが新パラメータ <code>output_plugin_libraries</code> で指定された集合に制限された。<strong>既定は <code>pgoutput</code> と <code>test_decoding</code> のみ</strong>であり、他の出力プラグイン（CDC 基盤が使う独自プラグインを含む）に依存している環境は、<strong>18.6 へのマイナーアップデート後に明示的な追加設定を行わないと論理デコードが動作しなくなる</strong>。</p>
+<pre><code>output_plugin_libraries = 'pgoutput, test_decoding, my_trusted_decoder'</code></pre>
+</div>
+
+<div class="cmp">
+<p><span class="h">SQL SERVER との対比</span>SQL Server のトランザクションレプリケーション／マージレプリケーション（ディストリビュータ、パブリッシャ、サブスクライバのモデル）に近いが、PostgreSQL の論理レプリケーションには<strong>ディストリビュータに相当する中間コンポーネントがなく</strong>、パブリッシャが直接サブスクライバへ送る。スキーマ変更が複製されない点、シーケンスが複製されない点（19 で対応予定）は、SQL Server のレプリケーションがスキーマ変更の伝播に一定の対応をしているのと比べて明確に弱い。一方、<strong>異なるメジャーバージョン間で動作するため、メジャーバージョンアップのダウンタイム最小化手段として実用性が高い</strong>。</p>
+</div>
+
+<h2 id="c15">15. インデックス</h2>
+
+<h3>15.1 インデックスの種類</h3>
+<table class="tbl">
+<thead><tr><th style="width:110px">種類</th><th style="width:40%">対応する演算子・用途</th><th>特徴</th></tr></thead>
+<tbody>
+<tr><td class="term">B-tree</td><td>比較演算子（<code>&lt;</code>、<code>&lt;=</code>、<code>=</code>、<code>&gt;=</code>、<code>&gt;</code>）、<code>BETWEEN</code>、<code>IN</code>、<code>IS NULL</code>／<code>IS NOT NULL</code>、前方一致の <code>LIKE</code>／<code>~</code></td><td><strong>既定のインデックス型。</strong>ソート順での取り出しにも使える。ほとんどの状況に適する</td></tr>
+<tr><td class="term">Hash</td><td>等値（<code>=</code>）のみ</td><td>値から導出した 32 ビットのハッシュコードを格納する</td></tr>
+<tr><td class="term">GiST</td><td>幾何型の各種演算子（<code>&lt;&lt;</code>、<code>&amp;&lt;</code>、<code>@&gt;</code>、<code>&lt;@</code>、<code>&amp;&amp;</code> ほか）。演算子クラスにより拡張可能</td><td>複数のインデックス戦略を実装するための基盤。2 次元幾何データ、<strong>最近傍探索</strong>（<code>ORDER BY location &lt;-&gt; point '(101,456)'</code>）に対応</td></tr>
+<tr><td class="term">SP-GiST</td><td><code>&lt;&lt;</code>、<code>&gt;&gt;</code>、<code>~=</code>、<code>&lt;@</code> ほか</td><td>非平衡なディスクベースのデータ構造（四分木、k-d 木、基数木／トライ）を実装。2 次元点、最近傍探索</td></tr>
+<tr><td class="term">GIN</td><td>配列の <code>&lt;@</code>、<code>@&gt;</code>、<code>=</code>、<code>&amp;&amp;</code> ほか。<strong>jsonb、全文検索（tsvector）、pg_trgm</strong></td><td>転置インデックス。1 つの値に複数の構成要素が含まれるデータの「要素の存在判定」に適する</td></tr>
+<tr><td class="term">BRIN</td><td>線形ソート順を持つ型の比較演算子</td><td>連続する物理ブロック範囲の最小値・最大値などの要約を格納する。<strong>物理順と値の相関が高い大規模テーブル向け。他の型より記憶域のオーバーヘッドが小さい</strong></td></tr>
+</tbody>
+</table>
+<p>このほか、contrib の <code>bloom</code>（ブルームフィルタ）、<code>btree_gin</code>／<code>btree_gist</code>（B-tree 的な挙動の GIN／GiST 演算子クラス）がある。</p>
+
+<h3>15.2 インデックスの機能</h3>
+<table class="tbl">
+<thead><tr><th style="width:230px">機能</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td class="term">複合インデックス</td><td>最大 32 列（再コンパイルで増やせる）</td></tr>
+<tr><td class="term">一意インデックス</td><td><code>CREATE UNIQUE INDEX</code>。<code>NULLS NOT DISTINCT</code>（15 以降）で NULL を重複とみなすこともできる</td></tr>
+<tr><td class="term">式インデックス</td><td><code>CREATE INDEX ON t (lower(name))</code>。<strong>大文字小文字を無視する検索の定石</strong></td></tr>
+<tr><td class="term">部分インデックス</td><td><code>CREATE INDEX ON t (col) WHERE status = 'active'</code>。SQL Server のフィルタ選択されたインデックスに相当</td></tr>
+<tr><td class="term">INCLUDE 列</td><td><code>CREATE INDEX ON t (a) INCLUDE (b, c)</code>。SQL Server の付加列インデックスに相当</td></tr>
+<tr><td class="term">インデックスオンリースキャン</td><td>可視性マップが「そのページの全タプルが可視」と示している場合に限り、ヒープアクセスを省略できる。<strong>VACUUM が回っていないと成立しない</strong></td></tr>
+<tr><td class="term">CONCURRENTLY</td><td><code>CREATE INDEX CONCURRENTLY</code>／<code>REINDEX CONCURRENTLY</code>／<code>DROP INDEX CONCURRENTLY</code>。書き込みを止めずに実施できる（所要時間は長く、失敗すると無効インデックスが残る）</td></tr>
+<tr><td class="term">スキップスキャン</td><td><span class="tag v18">18 新</span> 複合 B-tree インデックスの先頭列に等値条件がない場合でも利用できる場面が拡大</td></tr>
+</tbody>
+</table>
+
+<div class="cmp">
+<p><span class="h">SQL SERVER との対比</span>最大の差は<strong>クラスタ化インデックスの不在</strong>である（第 5 章）。PostgreSQL のテーブルは常にヒープであり、すべてのインデックスは物理位置を指す二次インデックスとして働く。<code>CLUSTER</code> コマンドは一度限りの物理再配置であり、以後の DML で順序は維持されない。実行時には ACCESS EXCLUSIVE ロックを取る。</p>
+<p>また PostgreSQL には SQL Server の「列ストアインデックス」に相当する組み込み機能がない。分析ワークロードでは BRIN、パーティショニング、または外部拡張（本書の調査対象外）で対応することになる。逆に、<strong>GIN／GiST／BRIN／SP-GiST といった多様なインデックス型と、式インデックス・部分インデックスの組み合わせによる表現力は PostgreSQL 側が優る</strong>。</p>
+</div>
+
+<h2 id="c16">16. クエリプランナ・統計・パラレルクエリ・JIT</h2>
+
+<h3>16.1 コストベースオプティマイザ</h3>
+<p>プランナはコスト推定に基づいて実行計画を選ぶ。主要なコスト定数は次のとおり（いずれも <code>seq_page_cost = 1.0</code> を基準とした相対値）。</p>
+<table class="tbl">
+<thead><tr><th style="width:250px">パラメータ</th><th style="width:110px">既定</th><th>意味</th></tr></thead>
+<tbody>
+<tr><td class="term">seq_page_cost</td><td>1.0</td><td>シーケンシャルなページ取得のコスト。他のコスト変数の基準</td></tr>
+<tr><td class="term">random_page_cost</td><td>4.0</td><td>非シーケンシャルなページ取得のコスト。<strong>下げるとインデックススキャンが選ばれやすくなる</strong></td></tr>
+<tr><td class="term">cpu_tuple_cost</td><td>0.01</td><td>1 行の処理コスト</td></tr>
+<tr><td class="term">cpu_index_tuple_cost</td><td>0.005</td><td>インデックススキャン中の 1 エントリの処理コスト</td></tr>
+<tr><td class="term">cpu_operator_cost</td><td>0.0025</td><td>演算子・関数 1 回の処理コスト</td></tr>
+<tr><td class="term">effective_cache_size</td><td>4 GB</td><td>利用可能なディスクキャッシュ量に関するプランナの想定。<strong>実際にメモリを確保する設定ではない</strong></td></tr>
+<tr><td class="term">parallel_setup_cost</td><td>1000</td><td>パラレルワーカー起動のコスト</td></tr>
+<tr><td class="term">parallel_tuple_cost</td><td>0.1</td><td>ワーカーから 1 行転送するコスト</td></tr>
+</tbody>
+</table>
+
+<h3>16.2 プランナ手法の有効・無効</h3>
+<p><code>enable_*</code> 系のパラメータで各手法を無効化できる（調査・回避用であり、恒久設定としては推奨されない）。<strong>既定で off なのは <code>enable_partitionwise_join</code> と <code>enable_partitionwise_aggregate</code> の 2 つのみ</strong>で、他はすべて on である。<code>enable_seqscan</code>／<code>enable_sort</code>／<code>enable_nestloop</code>／<code>enable_material</code> は off にしても完全には抑止できない。</p>
+<p>18 で利用できる主なフラグ：<code>enable_async_append</code>、<code>enable_bitmapscan</code>、<code>enable_distinct_reordering</code>、<code>enable_gathermerge</code>、<code>enable_group_by_reordering</code>、<code>enable_hashagg</code>、<code>enable_hashjoin</code>、<code>enable_incremental_sort</code>、<code>enable_indexscan</code>、<code>enable_indexonlyscan</code>、<code>enable_material</code>、<code>enable_memoize</code>、<code>enable_mergejoin</code>、<code>enable_nestloop</code>、<code>enable_parallel_append</code>、<code>enable_parallel_hash</code>、<code>enable_partition_pruning</code>、<code>enable_partitionwise_join</code>、<code>enable_partitionwise_aggregate</code>、<code>enable_presorted_aggregate</code>、<code>enable_self_join_elimination</code>、<code>enable_seqscan</code>、<code>enable_sort</code>、<code>enable_tidscan</code>。</p>
+
+<h3>16.3 統計情報</h3>
+<ul>
+  <li><code>ANALYZE</code>（および autovacuum の analyze）が <code>pg_statistic</code> を更新する。参照用ビューは <code>pg_stats</code></li>
+  <li><code>default_statistics_target</code>（既定 100）で標本の詳細度を制御。列単位に <code>ALTER TABLE ... ALTER COLUMN ... SET STATISTICS n</code> で上書きできる</li>
+  <li><strong>拡張統計</strong>（<code>CREATE STATISTICS</code>）により、複数列の相関（<code>ndistinct</code>、<code>dependencies</code>、<code>mcv</code>）を記録できる。列同士が独立であるという既定の仮定が崩れるケースで有効。SQL Server の複数列統計に相当するが、PostgreSQL では明示的に作成する必要がある</li>
+  <li>プリペアド文の計画選択は <code>plan_cache_mode</code>（既定 <code>auto</code>、他に <code>force_custom_plan</code>／<code>force_generic_plan</code>）で制御する。SQL Server の「パラメータスニッフィング」と同種の問題に対する制御点である</li>
+</ul>
+
+<h3>16.4 パラレルクエリ</h3>
+<p>並列化できるのは、パラレルスキャン（シーケンシャル／インデックス／ビットマップヒープ）、パラレルジョイン、パラレル集約、パラレルアペンドである。公式は「大量のデータに触れるが返す行数は少ないクエリが最も恩恵を受ける」とし、2 倍以上、場合によっては 4 倍以上の高速化がありうるとしている。</p>
+
+<h4>並列計画が生成されない条件（公式）</h4>
+<ol>
+  <li><strong>クエリがデータを書き込むか、データベースの行をロックする場合。</strong>トップレベルでも CTE 内でもデータ変更操作を含めば並列計画は生成されない。ただし <code>CREATE TABLE ... AS</code>、<code>SELECT INTO</code>、<code>CREATE MATERIALIZED VIEW</code>、<code>REFRESH MATERIALIZED VIEW</code> は、その中の <code>SELECT</code> 部分に並列計画を使える</li>
+  <li><strong>実行中に中断されうるクエリ。</strong><code>DECLARE CURSOR</code> で作ったカーソル、PL/pgSQL の <code>FOR x IN query LOOP ... END LOOP</code> は並列計画を使わない</li>
+  <li><strong><code>PARALLEL UNSAFE</code> とマークされた関数を使う場合。</strong>大半のシステム定義関数は <code>PARALLEL SAFE</code> だが、<strong>ユーザー定義関数は既定で <code>PARALLEL UNSAFE</code> である</strong></li>
+  <li><strong>すでに並列実行中のクエリの内側で動くクエリ。</strong>並列クエリから呼ばれた関数が発行する SQL は並列計画を使わない</li>
+</ol>
+
+<h4>並列計画が生成されても並列実行されない条件（公式）</h4>
+<ol>
+  <li>バックグラウンドワーカーの総数が <code>max_worker_processes</code> を超えられないため確保できない場合</li>
+  <li>パラレルクエリ用に起動されたワーカー数が <code>max_parallel_workers</code> を超えられないため確保できない場合</li>
+  <li><strong>クライアントが拡張問い合わせプロトコルで、フェッチ数をゼロ以外に指定した Execute メッセージを送った場合。</strong>この場合リーダーが <code>Gather</code> ノード以下を単独で実行する</li>
+</ol>
+
+<table class="tbl">
+<thead><tr><th style="width:290px">主要パラメータ</th><th style="width:90px">既定</th><th>意味</th></tr></thead>
+<tbody>
+<tr><td class="term">max_worker_processes</td><td>8</td><td>バックグラウンドワーカーの総数上限（再起動）</td></tr>
+<tr><td class="term">max_parallel_workers</td><td>8</td><td>パラレルクエリに使えるワーカー総数</td></tr>
+<tr><td class="term">max_parallel_workers_per_gather</td><td>2</td><td>1 つの Gather ノードあたりのワーカー数。<strong>SQL Server の MAXDOP に近い</strong></td></tr>
+<tr><td class="term">max_parallel_maintenance_workers</td><td>2</td><td>CREATE INDEX、VACUUM 等の保守操作</td></tr>
+<tr><td class="term">min_parallel_table_scan_size</td><td>8 MB</td><td>これ以上のテーブルで並列スキャンを検討</td></tr>
+<tr><td class="term">min_parallel_index_scan_size</td><td>512 kB</td><td>同上（インデックス）</td></tr>
+<tr><td class="term">parallel_leader_participation</td><td>on</td><td>リーダー自身も処理に参加するか</td></tr>
+</tbody>
+</table>
+
+<h3>16.5 JIT コンパイル</h3>
+<p>LLVM による式の実行時コンパイル。<code>jit</code>（既定 on）、<code>jit_above_cost</code>（既定 100000）、<code>jit_inline_above_cost</code>（既定 500000）、<code>jit_optimize_above_cost</code>（既定 500000）で制御し、いずれも -1 で無効化できる。<strong>PostgreSQL 19 では JIT が既定で無効になる予定である</strong>（コスト見積りが信頼できないと判断されたため）<span class="tag v19">19 予定</span>。</p>
+
+<div class="cmp">
+<p><span class="h">SQL SERVER との対比</span>SQL Server はクエリヒント（<code>OPTION (MAXDOP n)</code>、<code>OPTION (RECOMPILE)</code>、<code>FORCESEEK</code>、プランガイド、クエリストアの計画強制）によって計画を細かく制御できる。<strong>PostgreSQL にはクエリヒントの組み込み機能が一切ない。</strong>これは設計思想上の意図的な選択であり、計画の制御はセッションレベルのパラメータ（<code>SET enable_nestloop = off</code> 等）、統計の改善、クエリの書き換え、または <code>pg_hint_plan</code> 拡張（本書の調査対象外）で行う。</p>
+<p>クエリストアに相当する「計画の履歴保存と強制」も標準では提供されない。PostgreSQL 19 では <code>pg_plan_advice</code>／<code>pg_stash_advice</code> 拡張によるプランナ判断の安定化が提案されている<span class="tag v19">19 予定</span>。</p>
+</div>
+
+<h2 id="c17">17. パーティショニング</h2>
+
+<h3>17.1 宣言的パーティショニング</h3>
+<p>3 つの方式がある。</p>
+<ul>
+  <li><strong>RANGE</strong>：キー列の範囲で分割。<strong>下限は含み、上限は含まない</strong></li>
+  <li><strong>LIST</strong>：キー値を明示列挙して分割</li>
+  <li><strong>HASH</strong>：モジュラスと剰余を指定し、キーのハッシュ値で分割</li>
+</ul>
+<pre><code>CREATE TABLE measurement (
+    city_id int not null, logdate date not null, peaktemp int, unitsales int
+) PARTITION BY RANGE (logdate);
+
+CREATE TABLE measurement_y2026m09 PARTITION OF measurement
+    FOR VALUES FROM ('2026-09-01') TO ('2026-10-01');</code></pre>
+<p>パーティションテーブル自体は記憶域を持たない仮想的な表で、実データは各パーティションに格納される。パーティション自体をさらに分割するサブパーティショニングも可能である。DEFAULT パーティションを定義すると、どのパーティションにも該当しない行を受け取れる。</p>
+
+<h3>17.2 保守操作</h3>
+<table class="tbl">
+<thead><tr><th style="width:290px">操作</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td class="term">DROP TABLE パーティション名</td><td>パーティションごとデータを削除。<strong>DELETE より圧倒的に高速</strong></td></tr>
+<tr><td class="term">ALTER TABLE ... DETACH PARTITION</td><td>データを残したまま切り離す（ACCESS EXCLUSIVE）</td></tr>
+<tr><td class="term">ALTER TABLE ... DETACH PARTITION ... CONCURRENTLY</td><td><strong>SHARE UPDATE EXCLUSIVE ロックのみで切り離す</strong></td></tr>
+<tr><td class="term">ALTER TABLE ... ATTACH PARTITION</td><td>既存テーブルをパーティションとして取り込む。<strong>事前に同等の CHECK 制約を付けておくと全件検査が省略される</strong></td></tr>
+<tr><td class="term">ALTER TABLE ... MERGE/SPLIT PARTITIONS</td><td><span class="tag v19">19 予定</span></td></tr>
+</tbody>
+</table>
+
+<h3>17.3 制限事項（公式）</h3>
+<ol>
+  <li><strong>パーティションテーブルに一意制約または主キーを作る場合、パーティションキーに式や関数呼び出しを含めてはならず、制約の列はパーティションキーの全列を含まなければならない。</strong>制約を構成する個々のインデックスは自身のパーティション内でしか一意性を強制できないため、パーティション構造自体が異なるパーティション間に重複がないことを保証しなければならないからである</li>
+  <li>同様に、排他制約もパーティションキーの全列を含まなければならない。さらにそれらの列を等値（<code>&amp;&amp;</code> などではなく）で比較しなければならない</li>
+  <li><strong><code>INSERT</code> の <code>BEFORE ROW</code> トリガは、新しい行の最終的な格納先パーティションを変更できない</strong></li>
+  <li>同一パーティションツリー内で一時リレーションと永続リレーションを混在させられない。一時リレーションを使う場合、パーティションツリーの全メンバーが同一セッションのものでなければならない</li>
+</ol>
+
+<h3>17.4 パーティションプルーニングと最適化</h3>
+<p><strong>プルーニング</strong>は計画時（定数・計画時パラメータに基づく）と実行時（サブクエリやネステッドループの実行時パラメータに基づく）の 2 段階で働く。<code>enable_partition_pruning</code>（既定 on）で制御する。</p>
+<p><code>enable_partitionwise_join</code> と <code>enable_partitionwise_aggregate</code> は<strong>既定で off</strong> である。有効にするとパーティション単位の結合・集約が可能になるが、メモリ使用量が増える。</p>
+
+<h3>17.5 設計上の指針（公式）</h3>
+<ul>
+  <li><code>WHERE</code> 句で最も頻繁に使われる列でパーティション化する</li>
+  <li>データの全削除が 1 パーティション内で完結するように設計する</li>
+  <li><strong>パーティション数のバランスを取る。</strong>少なすぎるとインデックスが大きく局所性が悪化し、多すぎると計画時間とメモリ使用量が増える</li>
+  <li>将来の増加を織り込む（HASH は LIST よりカーディナリティ増加に強い）</li>
+  <li>データウェアハウスではパーティション数が多くても許容されるが、<strong>OLTP では少ないほうが望ましい</strong></li>
+</ul>
+
+<h3>17.6 継承ベースのパーティショニングとの比較</h3>
+<p>旧来の継承ベース方式は、子テーブルに親にない列を持てる、多重継承が使える、独自の分割方式を実装できる、といった柔軟性がある。一方で、ルーティングにトリガやルールが必要、最適化が計画時の制約排除のみで実行時プルーニングがない、CHECK 制約の評価により性能が劣る、パーティション数が多いと計画のオーバーヘッドが大きい、列の一致が自動で強制されない、といった制約がある。<strong>新規設計では宣言的パーティショニングを使う。</strong></p>
+
+<div class="cmp">
+<p><span class="h">SQL SERVER との対比</span>SQL Server はパーティション関数とパーティションスキームを定義し、テーブル／インデックスをそれに沿って作る方式で、<strong>1 テーブルあたり 15,000 パーティション</strong>が上限である。PostgreSQL はパーティションを個別のテーブルとして実体化するため、<strong>パーティション数が増えると計画時間とロック数（<code>max_locks_per_transaction</code>）に直接影響する</strong>。この点は SQL Server より敏感であり、数千を超えるパーティション設計は慎重な検証を要する。</p>
+<p>一方、PostgreSQL では<strong>パーティションごとに異なるテーブルスペース・インデックス・格納パラメータを設定でき、<code>DETACH CONCURRENTLY</code> による無停止の切り離しができる</strong>点で運用の自由度が高い。SQL Server のスライディングウィンドウ（<code>SWITCH PARTITION</code>）に相当する操作は <code>ATTACH</code>／<code>DETACH</code> で行う。</p>
+</div>
+
+<h2 id="c18">18. 手続き言語・関数・トリガ</h2>
+
+<h3>18.1 手続き言語</h3>
+<table class="tbl">
+<thead><tr><th style="width:170px">言語</th><th>位置づけ</th></tr></thead>
+<tbody>
+<tr><td class="term">SQL</td><td>組み込み。単純な関数に適する。インライン展開されうる</td></tr>
+<tr><td class="term">PL/pgSQL</td><td><strong>標準的な手続き言語。</strong>既定でインストールされる。T-SQL に最も近い位置づけ</td></tr>
+<tr><td class="term">PL/Tcl／PL/Perl／PL/Python</td><td>本体に同梱。<code>CREATE EXTENSION</code> で有効化</td></tr>
+<tr><td class="term">その他</td><td>PL/Java、PL/V8（JavaScript）など外部プロジェクト（本書の調査対象外）</td></tr>
+</tbody>
+</table>
+
+<h3>18.2 関数とプロシージャ</h3>
+<ul>
+  <li><strong>FUNCTION</strong>：値を返す。トランザクション制御はできない</li>
+  <li><strong>PROCEDURE</strong>（11 以降）：<code>CALL</code> で呼ぶ。<strong>内部で <code>COMMIT</code>／<code>ROLLBACK</code> ができる</strong>（呼び出し元がトランザクションブロック内でない場合）</li>
+  <li>揮発性分類：<code>IMMUTABLE</code>／<code>STABLE</code>／<code>VOLATILE</code>（既定）。<strong>インデックスに使える式は IMMUTABLE でなければならない</strong></li>
+  <li>並列安全性：<code>PARALLEL SAFE</code>／<code>PARALLEL RESTRICTED</code>／<code>PARALLEL UNSAFE</code>（既定）</li>
+  <li>権限：<code>SECURITY INVOKER</code>（既定）／<code>SECURITY DEFINER</code>。後者は <code>SET search_path</code> の明示が必須</li>
+  <li>関数の引数は最大 100 個（再コンパイルで増やせる）</li>
+</ul>
+
+<h3>18.3 トリガ</h3>
+<ul>
+  <li>タイミング：<code>BEFORE</code>／<code>AFTER</code>／<code>INSTEAD OF</code>（ビューのみ）</li>
+  <li>粒度：<code>FOR EACH ROW</code>／<code>FOR EACH STATEMENT</code></li>
+  <li>イベント：<code>INSERT</code>／<code>UPDATE [OF 列]</code>／<code>DELETE</code>／<code>TRUNCATE</code></li>
+  <li><code>WHEN</code> 条件による発火制御、遷移テーブル（<code>REFERENCING OLD/NEW TABLE AS</code>）に対応</li>
+  <li><strong>イベントトリガ</strong>：DDL に対して発火する。SQL Server の DDL トリガに相当する</li>
+  <li><span class="tag v18">18 新</span> <code>AFTER</code> トリガは<strong>イベントがキューに入った時点でアクティブだったロール</strong>で実行される（従来は実行時のロール）</li>
+</ul>
+
+<div class="cmp">
+<p><span class="h">SQL SERVER との対比</span>T-SQL のストアドプロシージャは「トランザクション制御ができ、結果セットを直接返せる」ことが前提だが、PostgreSQL の FUNCTION はトランザクション制御ができず、PROCEDURE は結果セットの返却が限定的である。<strong>「結果セットを返しつつトランザクション制御もする」T-SQL プロシージャの移植は、設計の見直しを要することが多い。</strong>結果セットの返却は <code>RETURNS TABLE</code>／<code>RETURNS SETOF</code>／<code>REFCURSOR</code> で行う。</p>
+<p>また、T-SQL の <code>@@ROWCOUNT</code> は PL/pgSQL の <code>GET DIAGNOSTICS x = ROW_COUNT</code>、<code>RAISERROR</code>／<code>THROW</code> は <code>RAISE</code>、<code>TRY...CATCH</code> は <code>BEGIN ... EXCEPTION WHEN ... END</code> に対応する。ただし <strong>PL/pgSQL の例外ブロックは内部で暗黙のセーブポイントを張るため、ループ内での多用は性能に影響する</strong>。</p>
+</div>
+
+<h2 id="c19">19. SQL 機能</h2>
+
+<h3>19.1 主要な対応状況</h3>
+<table class="tbl">
+<thead><tr><th style="width:250px">機能</th><th>PostgreSQL 18 での状況</th></tr></thead>
+<tbody>
+<tr><td class="term">ウィンドウ関数</td><td>対応（<code>OVER</code>、<code>PARTITION BY</code>、フレーム指定、<code>GROUPS</code> モード、<code>EXCLUDE</code>）</td></tr>
+<tr><td class="term">共通テーブル式（CTE）</td><td>対応。<strong>再帰には <code>WITH RECURSIVE</code> が必須</strong>。12 以降は既定でインライン展開され、<code>MATERIALIZED</code>／<code>NOT MATERIALIZED</code> で制御できる</td></tr>
+<tr><td class="term">MERGE</td><td>15 以降で対応。18 で <code>RETURNING</code> が使える</td></tr>
+<tr><td class="term">INSERT ... ON CONFLICT</td><td>対応（<code>DO NOTHING</code>／<code>DO UPDATE</code>）。単純な upsert ではこちらが簡潔</td></tr>
+<tr><td class="term">RETURNING</td><td>対応。<span class="tag v18">18 新</span> <code>OLD.*</code>／<code>NEW.*</code> が使える（INSERT／UPDATE／DELETE／MERGE）</td></tr>
+<tr><td class="term">生成列</td><td>対応。<span class="tag v18">18 新</span> <strong>仮想生成列（読み取り時計算）が既定</strong>になった。<code>STORED</code> も指定可能</td></tr>
+<tr><td class="term">IDENTITY 列</td><td>対応（<code>GENERATED ALWAYS/BY DEFAULT AS IDENTITY</code>）</td></tr>
+<tr><td class="term">SQL/JSON</td><td><code>JSON_TABLE</code>、<code>JSON_QUERY</code>、<code>JSON_VALUE</code>、<code>JSON_EXISTS</code> 等（17 以降）</td></tr>
+<tr><td class="term">LATERAL</td><td>対応（SQL Server の <code>CROSS APPLY</code>／<code>OUTER APPLY</code> に相当）</td></tr>
+<tr><td class="term">GROUPING SETS / CUBE / ROLLUP</td><td>対応</td></tr>
+<tr><td class="term">FILTER 句</td><td>対応（<code>count(*) FILTER (WHERE ...)</code>）。SQL Server の <code>PIVOT</code> の代替に使える</td></tr>
+<tr><td class="term">TABLESAMPLE</td><td>対応（<code>SYSTEM</code>／<code>BERNOULLI</code>、contrib で <code>SYSTEM_ROWS</code>／<code>SYSTEM_TIME</code>）</td></tr>
+<tr><td class="term">時制制約</td><td><span class="tag v18">18 新</span> 範囲に対する <code>PRIMARY KEY</code>／<code>UNIQUE</code>／<code>FOREIGN KEY</code>（<code>WITHOUT OVERLAPS</code>）</td></tr>
+<tr><td class="term">マテリアライズドビュー</td><td>対応。<strong>自動更新はされず、<code>REFRESH MATERIALIZED VIEW</code> が必要</strong>（<code>CONCURRENTLY</code> 可、一意インデックスが必要）。SQL Server のインデックス付きビューのような自動維持は行われない</td></tr>
+<tr><td class="term">配列・範囲型・多重範囲型</td><td>対応</td></tr>
+<tr><td class="term">全文検索</td><td>対応（<code>tsvector</code>／<code>tsquery</code>／GIN／GiST）。日本語形態素解析には外部拡張（本書の調査対象外）が必要</td></tr>
+</tbody>
+</table>
+
+<h3>19.2 存在しない／大きく異なる機能</h3>
+<table class="tbl">
+<thead><tr><th style="width:250px">SQL Server の機能</th><th>PostgreSQL での状況</th></tr></thead>
+<tbody>
+<tr><td class="term">クエリヒント（NOLOCK、MAXDOP 等）</td><td><strong>なし。</strong>設計思想として提供されない</td></tr>
+<tr><td class="term">テーブル変数</td><td><strong>なし。</strong>一時テーブルか CTE で代替</td></tr>
+<tr><td class="term">グローバル一時テーブル（##）</td><td><strong>なし</strong></td></tr>
+<tr><td class="term">クラスタ化インデックス</td><td><strong>なし</strong>（第 5 章・第 15 章）</td></tr>
+<tr><td class="term">列ストアインデックス</td><td><strong>組み込みではなし</strong></td></tr>
+<tr><td class="term">インメモリ OLTP（メモリ最適化テーブル）</td><td><strong>なし</strong>。<code>UNLOGGED TABLE</code> が部分的に近いが性質は異なる</td></tr>
+<tr><td class="term">インデックス付きビュー（自動維持）</td><td><strong>なし。</strong>マテリアライズドビューは手動 REFRESH</td></tr>
+<tr><td class="term">Service Broker</td><td><strong>なし。</strong><code>LISTEN</code>／<code>NOTIFY</code> が軽量な代替になる（永続性はない）</td></tr>
+<tr><td class="term">SQL Server Agent</td><td><strong>なし。</strong>OS のスケジューラか <code>pg_cron</code> 拡張</td></tr>
+<tr><td class="term">Transparent Data Encryption（TDE）</td><td><strong>コミュニティ版には組み込みなし。</strong>ファイルシステム／ストレージ暗号化、または商用ディストリビューションで対応</td></tr>
+<tr><td class="term">Always Encrypted／動的データマスク</td><td><strong>なし</strong>（<code>pgcrypto</code> による列暗号化はアプリ側の実装になる）</td></tr>
+<tr><td class="term">監査（SQL Server Audit）</td><td><strong>組み込みの監査機能はなし。</strong>ログ設定（<code>log_statement</code> 等）か <code>pgaudit</code> 拡張（本書の調査対象外）</td></tr>
+</tbody>
+</table>
+
+<h2 id="c20">20. 認証</h2>
+
+<h3>20.1 対応する認証方式</h3>
+<table class="tbl">
+<thead><tr><th style="width:170px">方式</th><th>説明</th></tr></thead>
+<tbody>
+<tr><td class="term">trust</td><td>無条件に接続を許可する</td></tr>
+<tr><td class="term">reject</td><td>無条件に拒否する（フィルタ用）</td></tr>
+<tr><td class="term">scram-sha-256</td><td>SCRAM-SHA-256 によるパスワード認証。<strong>推奨</strong></td></tr>
+<tr><td class="term">md5</td><td>SCRAM-SHA-256 または MD5。<strong>18 で非推奨。将来のメジャーバージョンで削除予定</strong></td></tr>
+<tr><td class="term">password</td><td>平文パスワード。信頼できないネットワークでは危険</td></tr>
+<tr><td class="term">gss</td><td>GSSAPI（Kerberos、Active Directory）。TCP/IP のみ</td></tr>
+<tr><td class="term">sspi</td><td>Windows 固有。GSSAPI に類似</td></tr>
+<tr><td class="term">ident</td><td>クライアント側の RFC 1413 ident サービスに依存。TCP/IP のみ</td></tr>
+<tr><td class="term">peer</td><td>OS の機能でローカル接続のプロセスを識別する。ローカル接続のみ</td></tr>
+<tr><td class="term">ldap</td><td>LDAP サーバーによる認証</td></tr>
+<tr><td class="term">radius</td><td>RADIUS サーバーによる認証。<strong>19 で削除予定</strong><span class="tag v19">19 予定</span></td></tr>
+<tr><td class="term">cert</td><td>SSL 接続とクライアント証明書の検証を要求する</td></tr>
+<tr><td class="term">pam</td><td>PAM ライブラリを使用</td></tr>
+<tr><td class="term">bsd</td><td>BSD Authentication フレームワーク（OpenBSD のみ）</td></tr>
+<tr><td class="term">oauth</td><td><span class="tag v18">18 新</span> 外部の OAuth 2.0 ID プロバイダに依存。<code>oauth_validator_libraries</code> の設定が必要</td></tr>
+</tbody>
+</table>
+<p>公式は「ローカル接続には peer 認証、リモート接続にはパスワード認証」を推奨として挙げている。</p>
+
+<h3>20.2 pg_hba.conf</h3>
+<p>レコードは「接続種別 データベース ユーザー アドレス 認証方式 [認証オプション]」の形式で、上から順に評価される。<strong>「接続種別・クライアントアドレス・要求データベース・ユーザー名に最初に一致したレコードが使われる。フォールスルーやバックアップは行われない。そのレコードの認証が失敗しても後続のレコードは評価されない。どのレコードにも一致しなければアクセスは拒否される」</strong>。</p>
+<p>したがって、<strong>より厳しい一致条件で弱い認証を上に、より緩い条件で強い認証を下に配置する</strong>のが原則である。</p>
+
+<table class="tbl">
+<thead><tr><th style="width:170px">接続種別</th><th>対象</th></tr></thead>
+<tbody>
+<tr><td class="term">local</td><td>Unix ドメインソケット接続</td></tr>
+<tr><td class="term">host</td><td>TCP/IP 接続（SSL の有無、GSSAPI 暗号化の有無を問わない）</td></tr>
+<tr><td class="term">hostssl</td><td>SSL 暗号化された TCP/IP 接続のみ</td></tr>
+<tr><td class="term">hostnossl</td><td>SSL でない TCP/IP 接続のみ</td></tr>
+<tr><td class="term">hostgssenc</td><td>GSSAPI 暗号化された TCP/IP 接続のみ</td></tr>
+<tr><td class="term">hostnogssenc</td><td>GSSAPI 暗号化でない TCP/IP 接続のみ</td></tr>
+</tbody>
+</table>
+
+<p>DATABASE 欄と USER 欄では <code>all</code>、<code>sameuser</code>、<code>samerole</code>、<code>replication</code>（<strong>物理レプリケーション接続のみに一致し、論理レプリケーションは含まない</strong>）、<code>+ロール名</code>（メンバーシップ）、<code>/正規表現</code>、<code>@ファイル</code>、カンマ区切りが使える。ADDRESS 欄では CIDR、<code>all</code>、<code>samehost</code>、<code>samenet</code>、ホスト名、<code>.example.com</code> 形式のドメイン接尾辞が使える。<strong>IPv4 のエントリは IPv4 接続にのみ、IPv6 のエントリは IPv6 接続にのみ一致する</strong>。</p>
+
+<p>認証オプションのうち方式非依存のものとして、<code>hostssl</code> レコードで <code>clientcert=verify-ca</code>／<code>verify-full</code>（後者は CN とユーザー名の一致も検証）、<code>clientname=CN</code>／<code>DN</code> がある。<code>include</code>／<code>include_if_exists</code>／<code>include_dir</code> による分割記述にも対応する。</p>
+
+<p>設定の検証には <code>pg_hba_file_rules</code> ビューを使う。ファイルはサーバー起動時と SIGHUP 受信時に読み込まれる。</p>
+
+<h3>20.3 TLS</h3>
+<table class="tbl">
+<thead><tr><th style="width:290px">パラメータ</th><th style="width:210px">既定</th><th>備考</th></tr></thead>
+<tbody>
+<tr><td class="term">ssl</td><td>off</td><td>有効化には証明書の配置が必要</td></tr>
+<tr><td class="term">ssl_cert_file / ssl_key_file</td><td>server.crt / server.key</td><td>データディレクトリからの相対パス</td></tr>
+<tr><td class="term">ssl_ca_file / ssl_crl_file / ssl_crl_dir</td><td>空</td><td>クライアント証明書検証用</td></tr>
+<tr><td class="term">ssl_min_protocol_version</td><td><strong>TLSv1.2</strong></td><td>TLSv1／TLSv1.1／TLSv1.2／TLSv1.3</td></tr>
+<tr><td class="term">ssl_max_protocol_version</td><td>空（制限なし）</td><td></td></tr>
+<tr><td class="term">ssl_ciphers</td><td>HIGH:MEDIUM:+3DES:!aNULL</td><td>TLS 1.2 以前の暗号スイート</td></tr>
+<tr><td class="term">ssl_tls13_ciphers</td><td>OpenSSL の既定</td><td>TLS 1.3 用</td></tr>
+<tr><td class="term">ssl_groups</td><td>X25519:prime256v1</td><td>鍵交換に使う楕円曲線等</td></tr>
+<tr><td class="term">ssl_prefer_server_ciphers</td><td>on</td><td></td></tr>
+<tr><td class="term">ssl_passphrase_command</td><td>空</td><td>秘密鍵のパスフレーズ取得コマンド</td></tr>
+</tbody>
+</table>
+<p>パスワードのハッシュ方式は <code>password_encryption</code>（既定 <code>scram-sha-256</code>）、SCRAM の反復回数は <code>scram_iterations</code>（既定 4096）で制御する。</p>
+
+<div class="cmp">
+<p><span class="h">SQL SERVER との対比</span>SQL Server の「Windows 認証／混合モード」の選択は、PostgreSQL では <code>sspi</code>／<code>gss</code> と <code>scram-sha-256</code> の使い分けに対応する。ただし SQL Server がインスタンス単位の設定であるのに対し、<strong>PostgreSQL は接続元・データベース・ロールの組み合わせごとに認証方式を指定できる</strong>。粒度が細かい反面、pg_hba.conf の記述順序を誤ると意図しない方式が適用されるリスクがある。</p>
+<p>SQL Server 2025 は TDS 8.0 による TLS 1.3 の強制に対応する。PostgreSQL も <code>ssl_min_protocol_version = 'TLSv1.3'</code> により同等の強制が可能である。</p>
+</div>
+
+<h2 id="c21">21. ロール・権限・行レベルセキュリティ</h2>
+
+<h3>21.1 ロール属性</h3>
+<p>PostgreSQL には「ログイン」と「ユーザー」の区別がなく、<strong>ロールのみが存在する</strong>。公式は「LOGIN 属性を持つロールだけが、データベース接続の初期ロール名として使える」としている。</p>
+<table class="tbl">
+<thead><tr><th style="width:190px">属性</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td class="term">LOGIN</td><td>接続に使えるロールであることを示す。<code>CREATE USER</code> は <code>CREATE ROLE ... LOGIN</code> と同義</td></tr>
+<tr><td class="term">SUPERUSER</td><td>「ログイン権を除くすべての権限チェックを迂回する。これは危険な権限であり、軽々しく使うべきではない」</td></tr>
+<tr><td class="term">CREATEDB</td><td>データベースの作成</td></tr>
+<tr><td class="term">CREATEROLE</td><td>ロールの作成・管理。<strong>「ADMIN オプション付きで当該 CREATEROLE ユーザーに付与されたロール」のみ変更・削除できる</strong>。SUPERUSER ロールの作成、既存 SUPERUSER への操作、REPLICATION の付与・剥奪、BYPASSRLS の付与はできない</td></tr>
+<tr><td class="term">REPLICATION</td><td>ストリーミングレプリケーションの開始。LOGIN と併用する</td></tr>
+<tr><td class="term">BYPASSRLS</td><td>RLS ポリシーの迂回。「スーパーユーザーを除き、すべての RLS ポリシーを迂回するには明示的に権限を与えられる必要がある」</td></tr>
+<tr><td class="term">INHERIT / NOINHERIT</td><td>既定は INHERIT。<code>WITH INHERIT TRUE/FALSE</code> で個別の付与ごとに上書きできる</td></tr>
+<tr><td class="term">CONNECTION LIMIT</td><td>同時接続数上限。既定 -1（無制限）</td></tr>
+<tr><td class="term">PASSWORD</td><td>「データベースのパスワードはオペレーティングシステムのパスワードとは別である」</td></tr>
+<tr><td class="term">VALID UNTIL</td><td>パスワードの有効期限</td></tr>
+</tbody>
+</table>
+
+<h3>21.2 権限の種類</h3>
+<table class="tbl">
+<thead><tr><th style="width:150px">権限</th><th style="width:70px">略号</th><th>対象と内容</th></tr></thead>
+<tbody>
+<tr><td class="term">SELECT</td><td>r</td><td>テーブル・ビュー・マテリアライズドビュー等からの読み取り、<code>COPY TO</code>。シーケンスでは <code>currval</code>。ラージオブジェクトの読み取り</td></tr>
+<tr><td class="term">INSERT</td><td>a</td><td>行の挿入、<code>COPY FROM</code>。列単位の付与が可能</td></tr>
+<tr><td class="term">UPDATE</td><td>w</td><td>更新。多くの場合 SELECT も必要。シーケンスでは <code>nextval</code>／<code>setval</code></td></tr>
+<tr><td class="term">DELETE</td><td>d</td><td>削除。多くの場合 SELECT も必要</td></tr>
+<tr><td class="term">TRUNCATE</td><td>D</td><td>TRUNCATE の実行</td></tr>
+<tr><td class="term">REFERENCES</td><td>x</td><td>外部キー制約の作成</td></tr>
+<tr><td class="term">TRIGGER</td><td>t</td><td>トリガの作成</td></tr>
+<tr><td class="term">CREATE</td><td>C</td><td>データベース：スキーマ・パブリケーションの作成、信頼された拡張のインストール。スキーマ：オブジェクトの作成。テーブルスペース：テーブル等の作成</td></tr>
+<tr><td class="term">CONNECT</td><td>c</td><td>データベースへの接続。接続開始時に <code>pg_hba.conf</code> とは別に検査される</td></tr>
+<tr><td class="term">TEMPORARY</td><td>T</td><td>一時テーブルの作成</td></tr>
+<tr><td class="term">EXECUTE</td><td>X</td><td>関数・プロシージャの呼び出し。関数に適用できる唯一の権限種別</td></tr>
+<tr><td class="term">USAGE</td><td>U</td><td>手続き言語、スキーマ、シーケンス、型・ドメイン、外部データラッパ・外部サーバー</td></tr>
+<tr><td class="term">SET</td><td>s</td><td>現在のセッションで当該設定パラメータを変更する</td></tr>
+<tr><td class="term">ALTER SYSTEM</td><td>A</td><td><code>ALTER SYSTEM</code> による恒久的な設定変更</td></tr>
+<tr><td class="term">MAINTAIN</td><td>m</td><td><code>VACUUM</code>／<code>ANALYZE</code>／<code>CLUSTER</code>／<code>REFRESH MATERIALIZED VIEW</code>／<code>REINDEX</code>／<code>LOCK TABLE</code> および統計操作関数</td></tr>
+</tbody>
+</table>
+
+<h4>PUBLIC への既定付与</h4>
+<p>既定で PUBLIC に付与されるのは、<strong>データベースの <code>CONNECT</code> と <code>TEMPORARY</code>、関数・プロシージャの <code>EXECUTE</code>、言語の <code>USAGE</code>、データ型（ドメインを含む）の <code>USAGE</code></strong> である。テーブル、列、シーケンス、外部データラッパ、外部サーバー、ラージオブジェクト、スキーマ、テーブルスペース、設定パラメータには既定の付与はない。</p>
+
+<div class="warn">
+<p><strong>セキュリティ設計上の注意：</strong>既定では PUBLIC がすべてのデータベースに <code>CONNECT</code> できる。多テナント環境では <code>REVOKE CONNECT ON DATABASE ... FROM PUBLIC</code> を明示的に行う必要がある。同様に、関数の <code>EXECUTE</code> が既定で PUBLIC に与えられる点も、<code>SECURITY DEFINER</code> 関数を作る際の注意点になる。</p>
+</div>
+
+<h3>21.3 定義済みロール</h3>
+<table class="tbl">
+<thead><tr><th style="width:250px">ロール</th><th>説明</th></tr></thead>
+<tbody>
+<tr><td class="term">pg_read_all_data</td><td>全データ（テーブル・ビュー・シーケンス）の読み取りを、対象への SELECT 権と全スキーマへの USAGE 権を持つかのように許可する。<strong>RLS ポリシーは迂回しない</strong></td></tr>
+<tr><td class="term">pg_write_all_data</td><td>全データへの INSERT／UPDATE／DELETE を許可する。<strong>RLS ポリシーは迂回しない</strong></td></tr>
+<tr><td class="term">pg_read_all_settings</td><td>通常はスーパーユーザーにしか見えない設定変数も含め、すべての設定変数を読める</td></tr>
+<tr><td class="term">pg_read_all_stats</td><td>すべての <code>pg_stat_*</code> ビューの読み取りと、統計関連拡張の利用</td></tr>
+<tr><td class="term">pg_stat_scan_tables</td><td>テーブルに ACCESS SHARE ロックを長時間取りうる監視関数の実行</td></tr>
+<tr><td class="term">pg_monitor</td><td>各種監視ビュー・関数の読み取り・実行。<strong>pg_read_all_settings／pg_read_all_stats／pg_stat_scan_tables のメンバー</strong></td></tr>
+<tr><td class="term">pg_maintain</td><td>すべてのリレーションに対する VACUUM／ANALYZE／CLUSTER／REFRESH MATERIALIZED VIEW／REINDEX／LOCK TABLE</td></tr>
+<tr><td class="term">pg_database_owner</td><td>常に暗黙のメンバーを 1 つだけ持つ（現在のデータベース所有者）。<strong>初期状態で <code>public</code> スキーマを所有する</strong></td></tr>
+<tr><td class="term">pg_signal_backend</td><td>他バックエンドのクエリ中止・セッション終了。<strong>スーパーユーザー所有のバックエンドには不可</strong></td></tr>
+<tr><td class="term">pg_signal_autovacuum_worker</td><td>autovacuum ワーカーへのシグナル送信</td></tr>
+<tr><td class="term">pg_checkpoint</td><td><code>CHECKPOINT</code> コマンドの実行</td></tr>
+<tr><td class="term">pg_create_subscription</td><td>データベースへの CREATE 権を持つユーザーに <code>CREATE SUBSCRIPTION</code> を許可</td></tr>
+<tr><td class="term">pg_use_reserved_connections</td><td><code>reserved_connections</code> で予約された接続スロットの利用</td></tr>
+<tr><td class="term">pg_read_server_files / pg_write_server_files / pg_execute_server_program</td><td>サーバー上のファイル読み取り・書き込み・プログラム実行。<strong>実質的にスーパーユーザー相当の危険度があり、付与は慎重に判断する</strong></td></tr>
+</tbody>
+</table>
+
+<h3>21.4 行レベルセキュリティ（RLS）</h3>
+<p>「テーブルは行セキュリティポリシーを持つことができ、通常のクエリが返す行や、データ変更コマンドが挿入・更新・削除できる行を、ユーザーごとに制限できる」。</p>
+<ul>
+  <li><code>ALTER TABLE ... ENABLE ROW LEVEL SECURITY</code> で有効化する。<strong>ポリシーが 1 つもない状態で有効化すると、既定拒否ポリシーが適用され「どの行も見えず、変更もできない」</strong></li>
+  <li><strong>テーブル所有者は既定で RLS を迂回する。</strong><code>ALTER TABLE ... FORCE ROW LEVEL SECURITY</code> で所有者自身にも適用できる</li>
+  <li>迂回できるのは、①スーパーユーザー、②<code>BYPASSRLS</code> 属性を持つロール、③テーブル所有者（FORCE していない場合）の 3 種</li>
+  <li>ポリシーは <strong>PERMISSIVE（既定、OR で結合）</strong>と <strong>RESTRICTIVE（AND で結合）</strong>がある</li>
+  <li><code>USING</code> は SELECT／UPDATE／DELETE で「見える行」を、<code>WITH CHECK</code> は INSERT／UPDATE で「書ける行」を制御する。<code>USING</code> のみ指定した場合は同じ式が <code>WITH CHECK</code> にも適用される</li>
+  <li><code>FOR ALL</code>／<code>SELECT</code>／<code>INSERT</code>／<code>UPDATE</code>／<code>DELETE</code> のコマンド別に定義できる</li>
+  <li><code>row_security</code> パラメータを <code>off</code> にすると、「それ自体は RLS を迂回しないが、クエリ結果がポリシーによってフィルタされる場合にエラーを送出する」。バックアップや監査で「暗黙のフィルタが掛かっていないこと」を保証したい場合に使う</li>
+</ul>
+
+<div class="cmp">
+<p><span class="h">SQL SERVER との対比</span>SQL Server の行レベルセキュリティ（2016 以降）はセキュリティ述語関数とセキュリティポリシーの組み合わせで実装する。PostgreSQL はポリシーをテーブルに直接定義する形で、<strong>PERMISSIVE／RESTRICTIVE の組み合わせ規則が明示されている点、<code>row_security = off</code> による「フィルタ検知」ができる点</strong>が特徴である。</p>
+</div>
+
+<h2 id="c22">22. 拡張機能</h2>
+
+<h3>22.1 同梱モジュール（contrib）</h3>
+<p>PostgreSQL 18 には次の追加モジュールが同梱される。<code>CREATE EXTENSION</code> で有効化する。</p>
+<table class="tbl">
+<thead><tr><th style="width:210px">モジュール</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td class="term">amcheck</td><td>テーブルとインデックスの整合性検証。<strong>DBCC CHECKDB の部分的な代替</strong></td></tr>
+<tr><td class="term">auth_delay</td><td>認証失敗時に待機を入れる（ブルートフォース対策）</td></tr>
+<tr><td class="term">auto_explain</td><td>低速クエリの実行計画をログに出力。<strong>運用上ほぼ必須</strong></td></tr>
+<tr><td class="term">basebackup_to_shell / basic_archive</td><td>バックアップ・アーカイブモジュールの実装例</td></tr>
+<tr><td class="term">bloom</td><td>ブルームフィルタインデックスアクセスメソッド</td></tr>
+<tr><td class="term">btree_gin / btree_gist</td><td>B-tree 的な挙動を持つ GIN／GiST 演算子クラス</td></tr>
+<tr><td class="term">citext</td><td>大文字小文字を区別しない文字列型</td></tr>
+<tr><td class="term">cube / seg</td><td>多次元立方体型／線分・浮動小数点区間型</td></tr>
+<tr><td class="term">dblink</td><td>他の PostgreSQL データベースへの接続</td></tr>
+<tr><td class="term">dict_int / dict_xsyn / unaccent</td><td>全文検索用辞書（整数、類義語、ダイアクリティカルマーク除去）</td></tr>
+<tr><td class="term">earthdistance</td><td>大圏距離の計算</td></tr>
+<tr><td class="term">file_fdw</td><td>サーバーのファイルシステム上のデータファイルへのアクセス</td></tr>
+<tr><td class="term">fuzzystrmatch</td><td>文字列の類似度・距離</td></tr>
+<tr><td class="term">hstore</td><td>キー／値型</td></tr>
+<tr><td class="term">intagg / intarray</td><td>整数の集約・列挙／整数配列の操作</td></tr>
+<tr><td class="term">isn</td><td>国際標準番号（ISBN、EAN、UPC 等）のデータ型</td></tr>
+<tr><td class="term">lo</td><td>ラージオブジェクトの管理</td></tr>
+<tr><td class="term">ltree</td><td>階層ツリー型</td></tr>
+<tr><td class="term">pageinspect / pg_freespacemap / pg_visibility / pg_walinspect / pg_logicalinspect</td><td>ページ・FSM・可視性マップ・WAL・論理デコード要素の低レベル検査</td></tr>
+<tr><td class="term">passwordcheck</td><td>パスワード強度の検証</td></tr>
+<tr><td class="term">pg_buffercache</td><td>共有バッファの状態検査</td></tr>
+<tr><td class="term">pgcrypto</td><td>暗号関数</td></tr>
+<tr><td class="term">pg_overexplain</td><td><span class="tag v18">18 新</span> EXPLAIN でさらに詳細な情報を出力（DEBUG／RANGE_TABLE オプション）</td></tr>
+<tr><td class="term">pg_prewarm</td><td>リレーションデータのバッファへの事前読み込み</td></tr>
+<tr><td class="term">pgrowlocks</td><td>テーブルの行ロック情報の表示</td></tr>
+<tr><td class="term">pg_stat_statements</td><td>SQL の計画・実行統計の追跡。<strong>運用上ほぼ必須</strong></td></tr>
+<tr><td class="term">pgstattuple</td><td>タプルレベルの統計取得（<strong>bloat の測定に使う</strong>）</td></tr>
+<tr><td class="term">pg_surgery</td><td>リレーションデータへの低レベル修復操作</td></tr>
+<tr><td class="term">pg_trgm</td><td>トライグラムによる文字列類似検索（<strong>部分一致 LIKE の高速化</strong>）</td></tr>
+<tr><td class="term">postgres_fdw</td><td>外部 PostgreSQL サーバーのデータへのアクセス。<strong>リンクサーバー相当</strong></td></tr>
+<tr><td class="term">sepgsql</td><td>SELinux ラベルベースの強制アクセス制御</td></tr>
+<tr><td class="term">spi</td><td>Server Programming Interface の機能・例</td></tr>
+<tr><td class="term">sslinfo</td><td>クライアントの SSL 情報の取得</td></tr>
+<tr><td class="term">tablefunc</td><td>テーブルを返す関数（<code>crosstab</code> ほか）。<strong>PIVOT の代替</strong></td></tr>
+<tr><td class="term">tcn</td><td>テーブル内容の変更を通知するトリガ関数</td></tr>
+<tr><td class="term">test_decoding</td><td>WAL 論理デコードの SQL ベースのテスト・例</td></tr>
+<tr><td class="term">tsm_system_rows / tsm_system_time</td><td>TABLESAMPLE のサンプリング方式</td></tr>
+<tr><td class="term">uuid-ossp</td><td>UUID 生成器</td></tr>
+<tr><td class="term">xml2</td><td>XPath 問い合わせと XSLT 機能</td></tr>
+</tbody>
+</table>
+
+<h3>22.2 信頼された拡張（trusted extensions）</h3>
+<p>次の拡張は「trusted」としてマークされており、データベースへの CREATE 権を持つ非スーパーユーザーがインストールできる：btree_gin、btree_gist、citext、cube、dict_int、fuzzystrmatch、hstore、intarray、isn、lo、ltree、pgcrypto、pg_trgm、seg、tablefunc、tcn、tsm_system_rows、tsm_system_time、unaccent、uuid-ossp。</p>
+
+<h3>22.3 主要な外部拡張（参考）</h3>
+<div class="note">
+<p>以下は PostgreSQL 本体には同梱されない第三者拡張であり、<strong>本書の調査対象外である</strong>。採用時には各プロジェクトのライセンス・サポート体制・対応バージョンを個別に確認する必要がある。参考情報として名称のみ挙げる。</p>
+<ul>
+<li><strong>PostGIS</strong>（地理空間情報）、<strong>pgvector</strong>（ベクトル検索）、<strong>TimescaleDB</strong>（時系列）、<strong>Citus</strong>（分散）</li>
+<li><strong>pg_repack</strong>（無停止のテーブル再編成）、<strong>pg_cron</strong>（ジョブスケジューラ）、<strong>pgaudit</strong>（監査ログ）、<strong>pg_hint_plan</strong>（クエリヒント）</li>
+<li><strong>PgBouncer</strong>／<strong>pgpool-II</strong>（接続プール）、<strong>Patroni</strong>／<strong>repmgr</strong>／<strong>pg_auto_failover</strong>（HA 管理）、<strong>pgBackRest</strong>／<strong>Barman</strong>（バックアップ管理）</li>
+</ul>
+</div>
+
+<h2 id="c23">23. 監視と統計収集</h2>
+
+<h3>23.1 動的統計ビュー</h3>
+<table class="tbl">
+<thead><tr><th style="width:290px">ビュー</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td class="term">pg_stat_activity</td><td>サーバープロセスごとに 1 行。現在の活動、状態、クエリ</td></tr>
+<tr><td class="term">pg_stat_replication</td><td>WAL 送信プロセスごとに 1 行。スタンバイへのレプリケーション統計</td></tr>
+<tr><td class="term">pg_stat_wal_receiver</td><td>WAL 受信プロセスの統計（1 行）</td></tr>
+<tr><td class="term">pg_stat_recovery_prefetch</td><td>リカバリ中のブロック先読み統計。18 では <code>wal_distance</code>／<code>block_distance</code>／<code>io_depth</code> を現在値として表示する</td></tr>
+<tr><td class="term">pg_stat_subscription</td><td>サブスクリプションワーカーの情報</td></tr>
+<tr><td class="term">pg_stat_ssl / pg_stat_gssapi</td><td>接続ごとの SSL／GSSAPI 情報</td></tr>
+<tr><td class="term">pg_stat_progress_analyze / _create_index / _vacuum / _cluster / _basebackup / _copy</td><td>各操作の進捗表示</td></tr>
+</tbody>
+</table>
+
+<h3>23.2 累積統計ビュー</h3>
+<table class="tbl">
+<thead><tr><th style="width:290px">ビュー</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td class="term">pg_stat_archiver</td><td>WAL アーカイバの活動統計</td></tr>
+<tr><td class="term">pg_stat_bgwriter / pg_stat_checkpointer</td><td>バックグラウンドライタ／チェックポインタの統計（15 以降で分離）</td></tr>
+<tr><td class="term">pg_stat_database</td><td>データベースごとの統計。セッション数（<code>sessions</code>、<code>sessions_abandoned</code>、<code>sessions_fatal</code>、<code>sessions_killed</code>）、パラレルワーカー（<code>parallel_workers_to_launch</code>、<code>parallel_workers_launched</code>）を含む</td></tr>
+<tr><td class="term">pg_stat_database_conflicts</td><td>スタンバイでのクエリキャンセル</td></tr>
+<tr><td class="term">pg_stat_io</td><td>バックエンド種別・コンテキスト・オブジェクトの組み合わせごとのクラスタ全体 I/O 統計</td></tr>
+<tr><td class="term">pg_stat_replication_slots</td><td>論理レプリケーションスロットごとの使用統計</td></tr>
+<tr><td class="term">pg_stat_slru</td><td>SLRU ごとの操作統計</td></tr>
+<tr><td class="term">pg_stat_subscription_stats</td><td>サブスクリプションごとのエラー・競合統計</td></tr>
+<tr><td class="term">pg_stat_wal</td><td>WAL 活動統計</td></tr>
+<tr><td class="term">pg_stat_all_tables / _sys_tables / _user_tables</td><td>テーブルごとのアクセス統計。<code>pg_stat_xact_*</code> は現在のトランザクション分</td></tr>
+<tr><td class="term">pg_stat_all_indexes / _sys_indexes / _user_indexes</td><td>インデックスごとのアクセス統計</td></tr>
+<tr><td class="term">pg_stat_user_functions</td><td>関数ごとの実行統計</td></tr>
+<tr><td class="term">pg_statio_* 各種</td><td>テーブル・インデックス・シーケンスの I/O 統計</td></tr>
+</tbody>
+</table>
+
+<h3>23.3 統計収集のパラメータ</h3>
+<table class="tbl">
+<thead><tr><th style="width:250px">パラメータ</th><th style="width:110px">既定</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td class="term">track_activities</td><td>on</td><td>実行中コマンドの追跡</td></tr>
+<tr><td class="term">track_activity_query_size</td><td>1024 バイト</td><td><code>pg_stat_activity.query</code> に保持する長さ。<strong>長い SQL が切れる場合は増やす（再起動が必要）</strong></td></tr>
+<tr><td class="term">track_counts</td><td>on</td><td>データベース活動の統計収集。<strong>autovacuum に必須</strong></td></tr>
+<tr><td class="term">track_io_timing</td><td>off</td><td>I/O 待ち時間の計測。オーバーヘッドがありうる</td></tr>
+<tr><td class="term">track_wal_io_timing</td><td>off</td><td>WAL I/O 待ち時間の計測</td></tr>
+<tr><td class="term">track_cost_delay_timing</td><td>off</td><td>コストベース VACUUM 遅延の計測</td></tr>
+<tr><td class="term">track_functions</td><td>none</td><td><code>none</code>／<code>pl</code>／<code>all</code></td></tr>
+<tr><td class="term">stats_fetch_consistency</td><td>cache</td><td><code>none</code>／<code>cache</code>／<code>snapshot</code></td></tr>
+<tr><td class="term">compute_query_id</td><td>auto</td><td><code>off</code>／<code>on</code>／<code>auto</code>／<code>regress</code></td></tr>
+</tbody>
+</table>
+
+<h3>23.4 ログ</h3>
+<p>ログは <code>log_destination</code>（<code>stderr</code>／<code>csvlog</code>／<code>jsonlog</code>／<code>syslog</code>／<code>eventlog</code>）で出力先を選ぶ。<code>csvlog</code>／<code>jsonlog</code> には <code>logging_collector = on</code> が必要である。運用上とくに重要なものは次のとおり。</p>
+<ul>
+  <li><code>log_line_prefix</code>（既定 <code>'%m [%p] '</code>）：ユーザー（<code>%u</code>）、データベース（<code>%d</code>）、アプリケーション名（<code>%a</code>）、ホスト（<code>%h</code>）、トランザクション ID（<code>%x</code>）などを追加する</li>
+  <li><code>log_min_duration_statement</code>（既定 -1）：スロークエリログ</li>
+  <li><code>log_checkpoints</code>（<strong>既定 on</strong>）、<code>log_autovacuum_min_duration</code>（既定 10 分）、<code>log_lock_waits</code>（既定 off）、<code>log_temp_files</code>（既定 -1）</li>
+  <li><span class="tag v18">18 新</span> <code>log_connections</code> が boolean から文字列リスト（<code>receipt</code>／<code>authentication</code>／<code>authorization</code>／<code>setup_durations</code>／<code>all</code>）に変更された（旧来の boolean 値も後方互換で受け付ける）。<code>log_lock_failures</code> が追加された</li>
+</ul>
+
+<h3>23.5 pg_stat_statements</h3>
+<table class="tbl">
+<thead><tr><th style="width:290px">パラメータ</th><th style="width:110px">既定</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td class="term">pg_stat_statements.max</td><td>5000</td><td>追跡する異なる文の最大数（サーバー起動時のみ）</td></tr>
+<tr><td class="term">pg_stat_statements.track</td><td>top</td><td><code>top</code>（クライアント発行）／<code>all</code>（ネストを含む）／<code>none</code></td></tr>
+<tr><td class="term">pg_stat_statements.track_utility</td><td>on</td><td>ユーティリティコマンドの追跡</td></tr>
+<tr><td class="term">pg_stat_statements.track_planning</td><td>off</td><td>計画時間の追跡（オーバーヘッドあり）</td></tr>
+<tr><td class="term">pg_stat_statements.save</td><td>on</td><td>サーバー停止時に統計を保存</td></tr>
+</tbody>
+</table>
+<p>定数は <code>$1</code>、<code>$2</code> に正規化され、可変長の IN リストも 1 要素に圧縮される（<code>SELECT * FROM test WHERE a IN ($1 /*, ... */)</code>）。<strong><code>queryid</code> はメジャーバージョン間で安定することが保証されない</strong>。同一アーキテクチャのマイナーバージョン間では安定する。物理レプリケーションには有用だが論理レプリケーションには使えない。SQL テキストと他ユーザーの <code>queryid</code> を見られるのはスーパーユーザーと <code>pg_read_all_stats</code> のメンバーのみである。</p>
+
+<h2 id="c24">24. 運用ツールとアップグレード</h2>
+
+<h3>24.1 主なクライアント／サーバーアプリケーション</h3>
+<table class="tbl">
+<thead><tr><th style="width:210px">コマンド</th><th>用途</th></tr></thead>
+<tbody>
+<tr><td class="term">psql</td><td>対話的ターミナル。メタコマンド（<code>\d</code>、<code>\l</code>、<code>\du</code>、<code>\timing</code>、<code>\copy</code> 等）を持つ</td></tr>
+<tr><td class="term">pg_dump / pg_dumpall / pg_restore</td><td>論理バックアップと復元</td></tr>
+<tr><td class="term">pg_basebackup / pg_combinebackup / pg_verifybackup</td><td>物理バックアップ、増分バックアップの結合、バックアップ検証</td></tr>
+<tr><td class="term">initdb</td><td>クラスタの初期化</td></tr>
+<tr><td class="term">pg_ctl</td><td>サーバーの起動・停止・再読み込み・状態確認・昇格</td></tr>
+<tr><td class="term">pg_upgrade</td><td>メジャーバージョンアップ</td></tr>
+<tr><td class="term">pg_rewind</td><td>分岐したクラスタをプライマリに再同期する（フェイルバック時）</td></tr>
+<tr><td class="term">pg_controldata</td><td>クラスタの制御情報の表示</td></tr>
+<tr><td class="term">pg_resetwal</td><td>WAL のリセット（最終手段。データ損失を伴う）</td></tr>
+<tr><td class="term">pg_waldump</td><td>WAL の内容表示</td></tr>
+<tr><td class="term">pg_amcheck</td><td>amcheck をコマンドラインから実行</td></tr>
+<tr><td class="term">pg_createsubscriber</td><td>物理スタンバイを論理サブスクライバへ変換（17 以降）</td></tr>
+<tr><td class="term">vacuumdb / reindexdb / clusterdb</td><td>VACUUM／ANALYZE／REINDEX／CLUSTER のバッチ実行</td></tr>
+<tr><td class="term">pgbench</td><td>ベンチマーク</td></tr>
+<tr><td class="term">pg_receivewal / pg_recvlogical</td><td>WAL のストリーム受信／論理デコードのストリーム受信</td></tr>
+</tbody>
+</table>
+
+<h3>24.2 pg_upgrade</h3>
+<p>「PostgreSQL のデータを dump/restore なしに後のメジャーバージョンへアップグレードできる」ツール。<strong>ソースは PostgreSQL 9.2.X 以降から現行メジャーリリースまで</strong>（スナップショット・ベータを含む）に対応する。マイナーアップグレードには不要である。</p>
+
+<table class="tbl">
+<thead><tr><th style="width:190px">転送モード</th><th style="width:110px">速度</th><th style="width:150px">追加ディスク</th><th style="width:150px">旧クラスタの安全性</th><th>条件</th></tr></thead>
+<tbody>
+<tr><td class="term">--copy（既定）</td><td>最も遅い</td><td>2 倍必要</td><td>完全に保持</td><td>任意のファイルシステム</td></tr>
+<tr><td class="term">--link</td><td>最速</td><td>不要</td><td><strong>新クラスタ起動後は不安全</strong></td><td>同一ファイルシステムが必要</td></tr>
+<tr><td class="term">--clone</td><td>ほぼ即時</td><td>不要</td><td>旧クラスタは無変更</td><td>reflink 対応（Linux の Btrfs／XFS、macOS APFS）</td></tr>
+<tr><td class="term">--copy-file-range</td><td>速い</td><td>少なくなりうる</td><td>完全に保持</td><td>Linux、FreeBSD</td></tr>
+<tr><td class="term">--swap</td><td>リレーションが多い場合に最速</td><td>最小</td><td><strong>ファイル転送後は破壊的に変更される</strong></td><td>同一ファイルシステム。<code>--sync-method=fsync</code> が推奨</td></tr>
+</tbody>
+</table>
+<p><code>--jobs=N</code> により複数データベース・テーブルスペースを並行処理できる。CPU コア数を出発点にするとよい。<code>--check</code> で実データを変更せずに事前検査ができる（旧サーバーが稼働中でも可）。<strong>必ず新バージョンの pg_upgrade バイナリを使う。</strong>誤接続を避けるため既定ポートは 50432 である。</p>
+
+<h4>PostgreSQL 18 での変更</h4>
+<ul>
+  <li><strong>最適化統計の移行</strong>（<code>--no-statistics</code> で抑止可能）。ただし <code>CREATE STATISTICS</code> による統計、拡張が追加した統計、累積統計システムの統計は移行されない。アップグレード後に次を実行する必要がある。
+  <pre><code>vacuumdb --all --analyze-in-stages --missing-stats-only --jobs=N
+vacuumdb --all --analyze-only --jobs=N</code></pre></li>
+  <li><strong><code>char</code> 符号性の追跡</strong>：18 のクラスタは既定の <code>char</code> 符号性（signed／unsigned）を自身で保持するようになった。プラットフォーム間の移行では <code>--set-char-signedness=signed|unsigned</code> で明示する</li>
+  <li><code>--sync-method=fsync|syncfs</code> オプション（既定 fsync）</li>
+</ul>
+
+<h4>制限・注意点</h4>
+<ul>
+  <li><strong>OID を参照する <code>reg*</code> 型を列に使っているデータベースはアップグレードできない</strong>：<code>regcollation</code>、<code>regconfig</code>、<code>regdictionary</code>、<code>regnamespace</code>、<code>regoper</code>、<code>regoperator</code>、<code>regproc</code>、<code>regprocedure</code>（<code>regclass</code>、<code>regrole</code>、<code>regtype</code> は可）</li>
+  <li>拡張の共有オブジェクトファイルは新クラスタに OS のコマンドで配置する。<strong><code>CREATE EXTENSION</code> は実行しない</strong>（スキーマ定義は旧クラスタからコピーされる）。拡張の更新はアップグレード後に適用する</li>
+  <li>カスタムの全文検索辞書・同義語・シソーラス・ストップワードファイルもコピーする</li>
+  <li>論理レプリケーションスロット：<strong>17.0 以降のプライマリからは論理スロットのみが新スタンバイにコピーされ、物理その他のスロットは手動で再作成する必要がある。16 以前からはスロットは一切コピーされない</strong></li>
+  <li><strong>セキュリティ警告：</strong>「クラスタのアップグレードは、ソース側スーパーユーザーが選んだ任意のコードを移行先で実行させる。アップグレード前にソースのスーパーユーザーが信頼できることを確認せよ」</li>
+  <li>復帰可能性：<code>--check</code> 後、<code>--copy</code>／<code>--copy-file-range</code> 後は旧クラスタをそのまま再起動できる。<code>--link</code> 後は新クラスタを起動していなければ <code>$PGDATA/global/pg_control</code> の <code>.old</code> を外して復帰できるが、起動済みなら不可。<code>--swap</code> で「旧クラスタは不安全」と報告された後はバックアップからの復元が必要</li>
+</ul>
+
+<h3>24.3 アップグレード経路の選択</h3>
+<table class="tbl">
+<thead><tr><th style="width:210px">方式</th><th style="width:170px">ダウンタイム</th><th>適用条件</th></tr></thead>
+<tbody>
+<tr><td class="term">pg_dumpall / pg_restore</td><td>長い（データ量に比例）</td><td>最も確実。小規模 DB や、エンコーディング変更を伴う場合</td></tr>
+<tr><td class="term">pg_upgrade --link / --clone</td><td>短い（数分程度）</td><td>同一サーバー・同一ファイルシステム。最も一般的</td></tr>
+<tr><td class="term">論理レプリケーション</td><td>最短（切り替え時のみ）</td><td>異バージョン間で並行稼働させ、切り替える。<strong>スキーマ・シーケンス・ラージオブジェクトの制限（第 14 章）に注意</strong></td></tr>
+</tbody>
+</table>
+
+<h3>24.4 マイナーアップグレード時の注意（18.6 の事例）</h3>
+<div class="warn">
+<p>2026-08-13 の 18.6 は、<strong>リグレッションのため 18.5 を欠番として</strong>公開され、<strong>28 件の CVE</strong> を修正した。公式の「Migration to Version 18.6」は「18.X を実行中のユーザーに dump/restore は不要である。ただし、下記の最初の 3 つのセキュリティ項目は、更新後に必要となりうる構成の調整とデータのクリーンアップを述べている」と記し、さらに GIN インデックス、btree_gist、ltree に関する追加作業に言及している。</p>
+<ol>
+  <li><strong>output_plugin_libraries の設定</strong>（CVE-2026-6471）：論理デコード出力プラグインが新パラメータで指定された集合に制限される。既定は <code>pgoutput</code>、<code>test_decoding</code> のみ</li>
+  <li><strong>pgcrypto の PGP 復号</strong>（CVE-2026-14663）：未対応の暗号を検出するようになった。既存データの復号には <code>pgp_sym_decrypt(col, 'key', 'ignore-cipher-failure=1')</code> のような新オプションが必要になる場合がある</li>
+  <li><strong>psql の <code>COPY ... FROM STDIN</code></strong>（CVE-2026-6464）：スクリプト化された COPY に続くインラインデータをスキップするよう修正された。意図的に失敗する <code>COPY ... FROM STDIN</code> を含むテストスクリプトは、各コマンドの後に <code>\.</code> のデータ終端行を追加する必要がある</li>
+  <li><strong>GIN インデックスを持つテーブルの <code>reltuples</code> 確認</strong>：並列 GIN インデックス構築が <code>reltuples</code> を誤って更新する不具合の修正に伴い、対象テーブルの確認が推奨されている</li>
+  <li><strong>REINDEX が必要な場合</strong>：<code>contrib/btree_gist</code>（NaN の扱い、bit 型のソート）、<code>contrib/ltree</code>（整数オーバーフロー）で作成したインデックス</li>
+  <li>18.2 より前から更新する場合は、18.2 のリリースノートも参照する必要がある</li>
+</ol>
+<p><strong>「マイナーアップデートはバイナリ入れ替えだけ」という一般則には例外があり、リリースノートの Migration 節は毎回確認しなければならない。</strong></p>
+</div>
+
+<h2 id="c25">25. 上限値・制約一覧（SQL Server 対比）</h2>
+
+<h3>25.1 PostgreSQL の上限（公式 Appendix K）</h3>
+<table class="tbl">
+<thead><tr><th style="width:250px">項目</th><th style="width:230px">上限</th><th>注記</th></tr></thead>
+<tbody>
+<tr><td class="term">データベースサイズ</td><td>無制限</td><td></td></tr>
+<tr><td class="term">データベース数</td><td>4,294,950,911</td><td></td></tr>
+<tr><td class="term">データベースあたりのリレーション数</td><td>1,431,650,303</td><td></td></tr>
+<tr><td class="term">リレーションサイズ</td><td><strong>32 TB</strong></td><td>既定の <code>BLCKSZ</code>（8192 バイト）の場合</td></tr>
+<tr><td class="term">テーブルあたりの行数</td><td>4,294,967,295 ページに収まるタプル数による</td><td></td></tr>
+<tr><td class="term">テーブルあたりの列数</td><td><strong>1,600</strong></td><td>タプルが 1 つの 8192 バイトヒープページに収まる必要があるため、さらに制限される。<strong>削除済み列も上限に算入される</strong></td></tr>
+<tr><td class="term">結果セットの列数</td><td>1,664</td><td></td></tr>
+<tr><td class="term">フィールドサイズ</td><td><strong>1 GB</strong></td><td>可変長型は TOAST で外部格納され、ヒープタプルには 18 バイトのポインタのみが残る</td></tr>
+<tr><td class="term">テーブルあたりのインデックス数</td><td>無制限</td><td>データベースあたりの最大リレーション数に制約される</td></tr>
+<tr><td class="term">インデックスあたりの列数</td><td>32</td><td>再コンパイルで増やせる</td></tr>
+<tr><td class="term">パーティションキー</td><td>32</td><td>再コンパイルで増やせる</td></tr>
+<tr><td class="term">識別子長</td><td><strong>63 バイト</strong></td><td>再コンパイルで増やせる</td></tr>
+<tr><td class="term">関数の引数</td><td>100</td><td>再コンパイルで増やせる</td></tr>
+<tr><td class="term">クエリパラメータ</td><td>65,535</td><td></td></tr>
+</tbody>
+</table>
+<p>公式の注記として、「各テーブルは理論上、最大 2<sup>32</sup> 個の外部格納値を保持できる（32 ビット OID による制限）」とされている。</p>
+
+<h3>25.2 SQL Server との対比</h3>
+<table class="tbl">
+<thead><tr><th style="width:230px">項目</th><th class="pg" style="width:33%">PostgreSQL 18</th><th class="ms">SQL Server（64 ビット）</th></tr></thead>
+<tbody>
+<tr><td class="term">データベースサイズ</td><td class="pg">無制限</td><td class="ms">524,272 TB</td></tr>
+<tr><td class="term">インスタンスあたりの DB 数</td><td class="pg">4,294,950,911</td><td class="ms">32,767</td></tr>
+<tr><td class="term">1 テーブル（リレーション）のサイズ</td><td class="pg">32 TB</td><td class="ms">規定なし（データファイル 16 TB、ログファイル 2 TB）</td></tr>
+<tr><td class="term">テーブルあたりの列数</td><td class="pg"><strong>1,600</strong></td><td class="ms">1,024（スパース列セット使用時 30,000）</td></tr>
+<tr><td class="term">行サイズ</td><td class="pg">明示的上限なし（8 kB ページに収まるまで TOAST が外部化）</td><td class="ms"><strong>8,060 バイト</strong>（行オーバーフロー記憶域により可変長列は行外へ。行内には 24 バイトのルート）</td></tr>
+<tr><td class="term">1 列の最大サイズ</td><td class="pg">1 GB</td><td class="ms">2<sup>31</sup>−1 バイト（<code>varchar(max)</code> 等）、<code>nvarchar(max)</code> は 2<sup>30</sup>−1 文字</td></tr>
+<tr><td class="term">インデックスキーの列数</td><td class="pg">32</td><td class="ms">32</td></tr>
+<tr><td class="term">インデックスキーのサイズ</td><td class="pg">規定なし（ページに収まること）</td><td class="ms">クラスタ化 900 バイト／非クラスタ化 1,700 バイト</td></tr>
+<tr><td class="term">テーブルあたりのインデックス数</td><td class="pg">無制限</td><td class="ms">クラスタ化 1＋非クラスタ化 999</td></tr>
+<tr><td class="term">識別子長</td><td class="pg">63 バイト</td><td class="ms">128 文字</td></tr>
+<tr><td class="term">パーティション数</td><td class="pg">規定上限なし（実務上は計画時間とロック数が制約）</td><td class="ms">15,000</td></tr>
+<tr><td class="term">ストアドプロシージャのパラメータ数</td><td class="pg">関数引数 100</td><td class="ms">2,100</td></tr>
+<tr><td class="term">クエリパラメータ数</td><td class="pg">65,535</td><td class="ms">—（バッチサイズ 65,536 ×ネットワークパケットサイズ）</td></tr>
+<tr><td class="term">SELECT/INSERT/UPDATE の列数</td><td class="pg">結果セット 1,664</td><td class="ms">4,096</td></tr>
+<tr><td class="term">ユーザー接続数</td><td class="pg"><code>max_connections</code>（既定 100）で管理者が設定</td><td class="ms">32,767</td></tr>
+<tr><td class="term">ネストレベル（SP・トリガ・サブクエリ）</td><td class="pg">—（<code>max_stack_depth</code> 既定 2 MB による）</td><td class="ms">それぞれ 32</td></tr>
+<tr><td class="term">外部キーの被参照数</td><td class="pg">規定なし</td><td class="ms">発信 253／着信 10,000</td></tr>
+</tbody>
+</table>
+
+<div class="note">
+<p><strong>読み方の注意：</strong>PostgreSQL の「リレーションサイズ 32 TB」は 1 つのテーブル（またはインデックス）の上限であり、テーブルを分割（パーティショニング）すればデータベース全体としては制限されない。一方 SQL Server の「データベースサイズ 524,272 TB」はデータベース全体の上限である。両者は測っている対象が異なるため、直接の優劣比較にはならない。</p>
+</div>
+
+<h2 id="c26">26. SQL Server からの移行観点</h2>
+
+<h3>26.1 設計面で必ず見直しが要る項目</h3>
+<table class="tbl">
+<thead><tr><th style="width:230px">項目</th><th>見直しの内容</th></tr></thead>
+<tbody>
+<tr><td class="term">データベース分割の方針</td><td>クロスデータベースクエリができないため、SQL Server で複数 DB に分けていた構成は<strong>スキーマ分割へ置き換える</strong>のが基本になる</td></tr>
+<tr><td class="term">クラスタ化インデックス前提の設計</td><td>存在しないため、レンジスキャンの最適化は BRIN、パーティショニング、または物理順序に依存しない設計へ変更する</td></tr>
+<tr><td class="term">識別子の命名規則</td><td>非引用識別子が小文字に畳まれるため、<strong>snake_case への統一</strong>を移行時に決める。PascalCase を二重引用符で維持すると以後のすべての SQL に引用符が必要になる</td></tr>
+<tr><td class="term">照合順序（CI／AS）</td><td>大文字小文字を無視する既定照合順序がない。<code>lower()</code>＋式インデックス、citext、非決定的 ICU 照合順序のいずれかを選ぶ</td></tr>
+<tr><td class="term">分離レベルの再設計</td><td>REPEATABLE READ／SERIALIZABLE を使う場合、<strong>SQLSTATE 40001 の再試行ロジックをアプリに追加する</strong>。逆に <code>NOLOCK</code> は削除するだけでよい</td></tr>
+<tr><td class="term">接続数とプーリング</td><td>プロセスモデルのため、<strong>接続プールを設計に組み込む</strong>（アプリ側プール、または PgBouncer 等）</td></tr>
+<tr><td class="term">ストアドプロシージャ</td><td>結果セットを返しつつトランザクション制御する T-SQL プロシージャは、FUNCTION／PROCEDURE のどちらにもそのままは移植できない。呼び出し規約の再設計が必要</td></tr>
+<tr><td class="term">ジョブ（SQL Server Agent）</td><td>OS のスケジューラか <code>pg_cron</code> への置き換え。失敗通知・履歴管理の仕組みも別途設計する</td></tr>
+<tr><td class="term">バックアップ運用</td><td><code>BACKUP DATABASE</code> の代替として pg_basebackup＋WAL アーカイブを設計する。<strong>単一 DB の巻き戻しができない</strong>点を復旧手順書に反映する</td></tr>
+<tr><td class="term">HA 構成</td><td><strong>自動フェイルオーバーは外部ツールが必要。</strong>構築・運用コストを見積りに含める</td></tr>
+<tr><td class="term">監査・暗号化</td><td>TDE、SQL Server Audit、Always Encrypted、動的データマスクに相当する組み込み機能がない。要件がある場合は外部拡張・ストレージ暗号化・アプリ実装のいずれで満たすかを早期に決める</td></tr>
+<tr><td class="term">VACUUM 運用</td><td><strong>新規に追加すべき運用項目。</strong>監視指標（<code>n_dead_tup</code>、<code>last_autovacuum</code>、<code>age(relfrozenxid)</code>、レプリケーションスロットの滞留、長時間トランザクション）を運用設計に組み込む</td></tr>
+</tbody>
+</table>
+
+<h3>26.2 移行で有利になる点</h3>
+<ul>
+  <li>エディションによる機能制限がなく、<strong>パーティショニング・RLS・レプリケーション・圧縮が追加費用なしで使える</strong></li>
+  <li>読み取りが書き込みをブロックしないため、<strong><code>NOLOCK</code> によるダーティリードの常用という運用上の妥協が不要になる</strong></li>
+  <li>行サイズの 8,060 バイト制限がなく、列定義の自由度が高い</li>
+  <li>式インデックス・部分インデックス・GIN／GiST／BRIN など、インデックス設計の選択肢が広い</li>
+  <li>JSON（jsonb）、配列、範囲型、全文検索が標準で使える</li>
+  <li>ロックエスカレーションがないため、大量更新時のテーブルロック昇格が起きない</li>
+</ul>
+
+<h3>26.3 移行ツール（参考）</h3>
+<div class="note">
+<p>スキーマ・データの自動変換ツールとして、AWS Schema Conversion Tool、Azure Database Migration Service、pgloader、Babelfish for PostgreSQL（TDS プロトコル互換レイヤ）などが知られているが、<strong>いずれも本書の調査対象外</strong>であり、適用可否は個別に評価が必要である。</p>
+</div>
+
+<h2 id="c27">27. 制約事項・未確認事項</h2>
+
+<h3>27.1 本書が扱っていない範囲</h3>
+<ol>
+  <li>第三者拡張（PostGIS、pgvector、TimescaleDB、Citus、pg_repack、pg_cron、pgaudit、pg_hint_plan ほか）の仕様</li>
+  <li>HA 管理ソフトウェア（Patroni、repmgr、pg_auto_failover、pgpool-II）と接続プーラ（PgBouncer）の仕様</li>
+  <li>バックアップ管理ツール（pgBackRest、Barman）の仕様</li>
+  <li>商用ディストリビューション（EDB Postgres Advanced Server ほか）固有の機能と、それらが提供する延長サポート</li>
+  <li>クラウドのマネージドサービス（Amazon RDS／Aurora、Azure Database for PostgreSQL、Cloud SQL 等）固有の制約・パラメータ</li>
+  <li>移行ツール（AWS SCT、Azure DMS、pgloader、Babelfish）の仕様</li>
+  <li>日本語全文検索のための形態素解析拡張</li>
+  <li>性能チューニングの実測値・ベンチマーク結果（本書は既定値と仕様のみを扱う）</li>
+  <li>SQL Server 側の詳細仕様のうち、本書の対比に必要な範囲を超えるもの</li>
+</ol>
+
+<h3>27.2 公式記載を確認できなかった事項（未確認）</h3>
+<table class="tbl">
+<thead><tr><th style="width:290px">項目</th><th>状況</th></tr></thead>
+<tbody>
+<tr><td class="term">Windows のサポート対象バージョン下限</td><td>「Supported Platforms」節には具体的な Windows バージョンの記載がない。プラットフォーム固有の注記は別節にあり、本調査では未取得</td></tr>
+<tr><td class="term">32 ビット Windows のサポート状況</td><td>CPU アーキテクチャとして x86 の 32 ビットが挙げられているが、Windows における 32 ビットビルドの提供有無は未確認</td></tr>
+<tr><td class="term">照合順序プロバイダのバージョン変更によるインデックス不整合</td><td>実務上広く知られている事象だが、本調査で参照した「Collation Support」節には明示的な記述を確認できなかった</td></tr>
+<tr><td class="term">TOAST テーブルの行数上限</td><td>「TOAST」節には「4,294,967,296 行」という記述を確認できなかった。Appendix K には「各テーブルは理論上最大 2<sup>32</sup> 個の外部格納値を保持できる（32 ビット OID による）」という注記がある</td></tr>
+<tr><td class="term"><code>file_extend_method</code> パラメータ</td><td>PostgreSQL 18 に存在するか確認できなかった。第II編には収録していない</td></tr>
+<tr><td class="term">HeapTupleHeaderData のアライメント後サイズ</td><td>公式は「多くの機種で 23 バイト」の固定ヘッダとのみ記載し、MAXALIGN 後に 24 バイトになるとは明示していない</td></tr>
+<tr><td class="term">PostgreSQL 19 の GA 日付</td><td>「2026 年 9〜10 月」という記載のみで、確定日は未公表（2026-09-19 時点）</td></tr>
+<tr><td class="term">18.6 で修正された CVE の全件詳細</td><td>28 件のうち主要なものを第 24 章に記載したが、全件の影響評価は本書では行っていない</td></tr>
+<tr><td class="term">PostgreSQL 19 の各機能の最終仕様</td><td>Beta 3 時点の情報であり、GA までに変更・削除されうる</td></tr>
+<tr><td class="term">本書に示した「一般的な出発点」としてのパラメータ値</td><td>公式の推奨値ではない。第0編 第 14 章の値は慣行に基づく目安であり、公式ドキュメントに根拠を持たない</td></tr>
+<tr><td class="term">SQL Server 2012 世代との差分</td><td>本書が参照した Microsoft Learn のドキュメントは SQL Server 2016 以降を対象としている。SQL Server 2012 固有の上限値・挙動との差分は確認していない</td></tr>
+</tbody>
+</table>
+
+<h3>27.3 数値・仕様の取り扱い</h3>
+<p>本書に記載した既定値・上限値・日付は、すべて別冊 出典一覧表に掲げた一次情報（PostgreSQL 公式ドキュメント 18 系および Microsoft Learn）の 2026-09-19 時点の記載に基づく。マイナーリリースによる既定値の変更、ドキュメントの改訂、PostgreSQL 19 の GA により内容が変わる可能性があるため、<strong>設計・構築に適用する前に必ず出典元の最新版を確認すること。</strong></p>
+
+<footer>
+<p>第I編 技術仕様書（PG-SPEC-2026-01 v1.0）／作成日 2026-09-19。<br>
+対象は PostgreSQL 18.6（2026-08-13 リリース）。すべての記述は PostgreSQL 公式ドキュメント（参照日 2026-09-19）および Microsoft Learn（同）に記載があるものだけを採用している。公式の記載を確認できなかった項目は第 27 章 27.2 に「未確認事項」として列挙した。</p>
+</footer>
+
+</div>
+</body>
+</html>

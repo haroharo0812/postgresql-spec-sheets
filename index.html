@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PostgreSQL 18 初心者向け解説・技術仕様書・パラメータシート 一式</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="doc">
+
+<nav class="nav">
+  <a href="index.html" class="current">表紙・構成</a>
+  <a href="00_beginner_guide.html">第0編 初心者向け解説</a>
+  <a href="01_technical_spec.html">第I編 技術仕様書</a>
+  <a href="02_parameter_sheet.html">第II編 パラメータシート</a>
+  <a href="03_source_list.html">別冊 出典一覧表</a>
+</nav>
+
+<div class="docmeta">
+  <p class="kicker">DOCUMENT SET / POSTGRESQL 18</p>
+  <h1>PostgreSQL 18<br>初心者向け解説・技術仕様書・パラメータシート 一式<br><span style="font-size:17px;font-weight:600;color:var(--ink-2)">— Microsoft SQL Server との対比つき</span></h1>
+  <table>
+    <tr><th>文書体系</th><td>第0編 初心者向け解説（PG-INTRO-2026-01）／第I編 技術仕様書（PG-SPEC-2026-01）／第II編 パラメータシート（PG-PARAM-2026-01）／別冊 出典一覧表（PG-SRC-2026-01）</td></tr>
+    <tr><th>版・作成日</th><td>v1.0／2026-09-19</td></tr>
+    <tr><th>調査対象</th><td><strong>PostgreSQL 18.6</strong>（2026-08-13 リリース、安定版最新）。アーキテクチャとプロセスモデル、論理階層、物理ストレージとページレイアウト、TOAST、データ型、文字セットと照合順序、MVCC とトランザクション分離、ロック、VACUUM・凍結・XID 周回、WAL とチェックポイント、バックアップと PITR、物理・論理レプリケーション、インデックス、プランナとパラレルクエリと JIT、パーティショニング、手続き言語とトリガ、SQL 機能、認証・ロール・権限・行レベルセキュリティ、拡張機能、監視と統計、運用ツールとアップグレード、上限値。あわせて 14〜17 のサポート状況と、<strong>PostgreSQL 19 Beta 3 で予告されている変更</strong>を収録</td></tr>
+    <tr><th>比較対象</th><td>Microsoft SQL Server（Microsoft Learn の SQL Server 2025＝17.x 系ドキュメント）。読者の実務経験が SQL Server 2012 世代までであることを踏まえ、その世代から変わっていない基本概念を軸に対比する</td></tr>
+    <tr><th>出典</th><td>PostgreSQL 公式ドキュメント・公式サイト 59 件／Microsoft Learn・Microsoft 公式 6 件（計 65 件、参照日はすべて 2026-09-19）</td></tr>
+    <tr><th>記載方針</th><td>公式ドキュメントに記載がある内容のみを「確定」として記述する。公式の記載を確認できなかった事項は第I編 第 27 章 27.2 に「未確認事項」として明示し、本文では断定していない。第0編に示した推奨値は「一般的な出発点」であって公式の推奨値ではなく、第II編には収録していない</td></tr>
+  </table>
+</div>
+
+<h2>文書構成</h2>
+<div class="cards">
+  <div class="card">
+    <h3>第0編　初心者向け解説</h3>
+    <p>全 16 章。SQL Server 経験者が PostgreSQL に入るための読み替えガイド。「4 つの構造的な違い」と「用語読み替え辞書」を軸に、インストール・接続・ロール設計・データ型・SQL の差分・トランザクション・VACUUM・バックアップ・HA・性能の見方・最初の設定・つまずき 20 選までを叙述する。</p>
+    <a href="00_beginner_guide.html">→ 00_beginner_guide.html を開く</a>
+  </div>
+  <div class="card">
+    <h3>第I編　技術仕様書</h3>
+    <p>全 27 章。プロセスアーキテクチャ、物理ストレージとページレイアウト、MVCC と分離レベル、VACUUM と XID 周回、WAL とチェックポイント、バックアップ／PITR、レプリケーション、インデックス、プランナ、パーティショニング、セキュリティ、拡張、監視、アップグレード、上限値までを整理。各章末に SQL Server との差分を置き、制約事項と未確認事項も明記。</p>
+    <a href="01_technical_spec.html">→ 01_technical_spec.html を開く</a>
+  </div>
+  <div class="card">
+    <h3>第II編　パラメータシート</h3>
+    <p>22 区分・<strong>587 行</strong>。「ID／パラメータ・項目／既定値／設定可能範囲・上限・注記／単位／適用スコープ／出典」の 7 列で一覧化。18 での新規・変更項目、19 Beta での変更予定、SQL Server との既定値差分を区分として独立させた。キーワード検索と区分フィルタを内蔵。</p>
+    <a href="02_parameter_sheet.html">→ 02_parameter_sheet.html を開く</a>
+  </div>
+  <div class="card">
+    <h3>別冊　出典一覧表</h3>
+    <p>全 65 出典の書誌情報（原題・和訳／URL／主な参照箇所）。採用方針、バージョン固定の考え方、推奨値と事実の区別、部分取得にとどまった 3 件の明示、未確認とした 8 事項、更新時の確認手順、扱わなかった 12 領域を収録。</p>
+    <a href="03_source_list.html">→ 03_source_list.html を開く</a>
+  </div>
+</div>
+
+<h2>SQL Server 経験者が最初に押さえる 4 点</h2>
+<table class="tbl">
+<thead><tr><th style="width:190px">構造的な違い</th><th>要点</th></tr></thead>
+<tbody>
+<tr><td class="term">① 1 接続＝1 データベース</td><td><strong>クロスデータベースクエリができない。</strong><code>USE</code> に相当するコマンドもない。SQL Server で複数データベースに分けていた構成は、PostgreSQL では<strong>スキーマ分割に置き換える</strong>のが基本になる（postgres_fdw／dblink でも可能だが常用向きではない）。</td></tr>
+<tr><td class="term">② 追記型 MVCC</td><td>UPDATE は「新しい行バージョンを追記し、古い行に削除マークを付ける」操作で、<strong>古い行バージョンはテーブル本体に残る</strong>（tempdb のようなバージョンストアはない）。読み取りは書き込みをブロックせず <code>NOLOCK</code> は不要になるが、代わりに <strong>VACUUM という新しい運用項目が必須</strong>になる。</td></tr>
+<tr><td class="term">③ クラスタ化インデックスがない</td><td>テーブルは常にヒープで、すべてのインデックスは物理位置を指す二次インデックス。<code>CLUSTER</code> コマンドは<strong>一度きりの並べ替え</strong>で、実行中は ACCESS EXCLUSIVE ロックを取る。</td></tr>
+<tr><td class="term">④ 復旧モデルがない</td><td>WAL は<strong>クラスタ全体で 1 系列</strong>。SIMPLE／FULL／BULK_LOGGED に相当する設定はなく、常に FULL 相当で動く。<code>BACKUP DATABASE</code> のような SQL コマンドは存在せず、すべて外部コマンド。<strong>物理バックアップ・PITR はクラスタ単位でしか行えない。</strong></td></tr>
+</tbody>
+</table>
+
+<h2>設計・運用でとくに注意すべき 15 点</h2>
+<div class="warn">
+<ol style="margin-bottom:0">
+  <li><strong>18.6 はマイナーリリースなのに管理者の作業が必要。</strong>新パラメータ <code>output_plugin_libraries</code> の既定は <code>pgoutput, test_decoding</code> のみで、<strong>他の出力プラグインを使う環境は明示追加しないと論理デコードが動かなくなる</strong>。加えて GIN インデックスを持つテーブルの <code>reltuples</code> 確認、<code>btree_gist</code>／<code>ltree</code> の REINDEX、pgcrypto の PGP 復号オプション、psql の <code>COPY FROM STDIN</code> のデータ終端行が挙げられている（<code>EXT-023</code>）。</li>
+  <li><strong>PostgreSQL 18.5 は存在しない。</strong>リグレッションのため欠番となり 18.6 が公開された（<code>VER-004</code>）。</li>
+  <li><strong>PostgreSQL 14 は 2026-11-12 に EOL。</strong>延長サポートの仕組みはなく、5 年で完全に打ち切られる（<code>VER-008</code>）。</li>
+  <li><strong>initdb のデータチェックサムが 18 で既定有効になった。</strong>pg_upgrade はクラスタ間で設定の一致を要求するため、<strong>チェックサム無効の旧クラスタからアップグレードするなら新クラスタも <code>--no-data-checksums</code> で作る必要がある</strong>（<code>INI-005</code>／<code>INI-011</code>）。</li>
+  <li><strong>pg_hba.conf はフォールスルーしない。</strong>最初に一致した 1 行だけが使われ、その認証に失敗しても後続行は評価されず接続が拒否される（<code>CON-024</code>）。</li>
+  <li><strong>レプリケーションスロットの放置で <code>pg_wal</code> が枯渇しサーバーが停止する。</strong><code>max_slot_wal_keep_size</code> の既定は -1（無制限）であり、必ず設定する（<code>REP-005</code>）。</li>
+  <li><strong><code>idle_in_transaction_session_timeout</code> の既定は 0（無効）。</strong>放置トランザクションは VACUUM を妨げ、最終的に XID 周回障害を招く（<code>LCK-009</code>／<code>VAC-040</code>）。</li>
+  <li><strong>XID 周回は「周回まで 300 万未満」で書き込みが全面停止する。</strong>新規 XID を割り当てるすべてのコマンドが拒否され、読み取り専用に転落する（<code>VAC-034</code>）。</li>
+  <li><strong>autovacuum はパーティションテーブル自体を処理しない。</strong>パーティション（子テーブル）のみを処理し、<strong>パーティションテーブルの統計は手動 ANALYZE が必要</strong>（<code>VAC-038</code>）。</li>
+  <li><strong><code>work_mem</code>（既定 4MB）は接続ごとではなく演算ごとに確保される。</strong>同時実行数 × 1 クエリあたりの演算数 × パラレルワーカー数だけ積み上がる（<code>MEM-006</code>）。</li>
+  <li><strong><code>random_page_cost</code> の既定 4.0 は回転ディスク前提。</strong>SSD 環境で下げないとインデックスが選ばれにくい（<code>PLN-026</code>）。</li>
+  <li><strong>クエリヒントが一切ない。</strong><code>NOLOCK</code> も <code>MAXDOP</code> もプランガイドもクエリストアも存在しない（<code>PLN-050</code>／<code>MSC-022</code>／<code>MSC-023</code>）。</li>
+  <li><strong>REPEATABLE READ／SERIALIZABLE では SQLSTATE 40001 の再試行がアプリ側に必須。</strong>SQL Server の同名レベルとは実装が異なる（<code>LCK-016</code>／<code>LCK-017</code>）。</li>
+  <li><strong>自動フェイルオーバーは組み込み機能ではない。</strong>提供されるのは WAL の転送・適用と <code>pg_ctl promote</code> までで、Patroni 等の外部ツールが必要。接続の自動切り替えの仕組みもない（<code>REP-029</code>／<code>MSC-031</code>／<code>MSC-033</code>）。</li>
+  <li><strong>論理レプリケーションはスキーマ・DDL・シーケンス・ラージオブジェクトを複製しない。</strong>切り替えを前提にするならシーケンスの手動更新が必要（<code>REP-028</code>）。19 でシーケンス複製が予定されている。</li>
+</ol>
+</div>
+
+<h2>PostgreSQL 18 の主な強化点</h2>
+<ul>
+  <li><strong>非同期 I/O（AIO）サブシステム</strong> — シーケンシャルスキャン、ビットマップヒープスキャン、VACUUM などで利用。公式アナウンスはストレージからの読み取りで最大 3 倍の改善を示している（<code>IOX-001</code>〜<code>IOX-012</code>）</li>
+  <li><strong>pg_upgrade が最適化統計を保持</strong> — メジャーアップグレード直後の実行計画劣化が緩和される（<code>EXT-015</code>／<code>EXT-016</code>）</li>
+  <li><strong>スキップスキャン</strong> — 複合 B-tree インデックスの先頭列に等値条件がなくても使える場面が拡大（<code>TYP-036</code>）</li>
+  <li><strong>OAuth 2.0 認証</strong>、<strong><code>uuidv7()</code></strong>、<strong>仮想生成列（生成列の既定に変更）</strong>、<strong>RETURNING の OLD／NEW</strong>、<strong>時制制約</strong></li>
+  <li><strong>autovacuum の改善</strong> — <code>autovacuum_vacuum_max_threshold</code>（既定 1 億）の追加、<code>autovacuum_max_workers</code> のリロード対応（<code>VAC-002</code>／<code>VAC-003</code>／<code>VAC-007</code>）</li>
+  <li><strong>データチェックサムが initdb の既定で有効</strong>（<code>INI-005</code>）</li>
+</ul>
+
+<h2>PostgreSQL 19（Beta 3）で予告されている主な変更</h2>
+<div class="note">
+<p>2026-09-19 時点で 19 は Beta 3 であり、<strong>GA は 2026 年 9〜10 月に予定されている。以下は Beta 時点の情報で、GA までに変更されうる。</strong></p>
+<ul>
+  <li><strong>RADIUS 認証の削除</strong>（UDP 上でしか対応しておらず修正不能なほど安全でないため）</li>
+  <li><strong>JIT が既定で無効に</strong>（コスト見積りが信頼できないと判断されたため。大規模分析クエリを多用するサイトは手動で有効化する必要がある）</li>
+  <li><strong><code>default_toast_compression</code> の既定が lz4 に変更</strong></li>
+  <li><strong>論理レプリケーションでシーケンスを複製</strong>、<code>wal_level</code> を <code>replica</code> のまま論理レプリケーションを有効化できる</li>
+  <li><strong>データチェックサムの無停止での有効化・無効化</strong>、<strong><code>REPACK ... CONCURRENTLY</code></strong>、<strong>autovacuum の並列ワーカー</strong>、SQL/PGQ、<code>ALTER TABLE ... MERGE/SPLIT PARTITIONS</code>、<code>GROUP BY ALL</code>、<code>WAIT FOR LSN</code>、<code>pg_stat_lock</code>／<code>pg_stat_recovery</code>、SNI 対応の <code>pg_hosts.conf</code></li>
+</ul>
+</div>
+
+<h2>収録範囲と限界</h2>
+<p>本一式は <strong>PostgreSQL 本体（コミュニティ版）の仕様</strong>を対象としている。次の領域は調査対象外であり、採用時には別途の評価が必要である（詳細は別冊 第 6 章）。</p>
+<ul>
+  <li>第三者拡張（PostGIS、pgvector、TimescaleDB、Citus、pg_repack、pg_cron、pgaudit、pg_hint_plan ほか）</li>
+  <li>HA 管理ソフトウェア（Patroni、repmgr、pg_auto_failover、pgpool-II）と接続プーラ（PgBouncer）</li>
+  <li>バックアップ管理ツール（pgBackRest、Barman）</li>
+  <li>商用ディストリビューションと第三者による延長サポート</li>
+  <li>クラウドのマネージドサービス固有の制約・パラメータ・料金</li>
+  <li>移行ツール（AWS SCT、Azure DMS、pgloader、Babelfish）</li>
+  <li>性能チューニングの実測値・ベンチマーク結果、OS チューニング</li>
+</ul>
+
+<footer>
+<p>PostgreSQL 18 初心者向け解説・技術仕様書・パラメータシート 一式（v1.0）／作成日 2026-09-19。<br>
+対象は PostgreSQL 18.6（2026-08-13 リリース）。すべての記述は PostgreSQL 公式ドキュメント（参照日 2026-09-19）および Microsoft Learn（同）に記載があるものだけを採用している。数値・仕様は変更される可能性があるため、設計・構築に適用する前に別冊 出典一覧表の URL で最新の記載を確認すること。</p>
+</footer>
+
+</div>
+</body>
+</html>

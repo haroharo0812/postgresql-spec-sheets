@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>別冊 出典一覧表 — PostgreSQL 18 技術仕様書一式</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="doc">
+
+<nav class="nav">
+  <a href="index.html">表紙・構成</a>
+  <a href="00_beginner_guide.html">第0編 初心者向け解説</a>
+  <a href="01_technical_spec.html">第I編 技術仕様書</a>
+  <a href="02_parameter_sheet.html">第II編 パラメータシート</a>
+  <a href="03_source_list.html" class="current">別冊 出典一覧表</a>
+</nav>
+
+<div class="docmeta">
+  <p class="kicker">APPENDIX / SOURCE LIST</p>
+  <h1>出典一覧表<br><span style="font-size:18px;font-weight:600;color:var(--ink-2)">PostgreSQL 18 初心者向け解説・技術仕様書・パラメータシート 共通</span></h1>
+  <table>
+    <tr><th>文書番号</th><td>PG-SRC-2026-01（v1.0）</td></tr>
+    <tr><th>作成日</th><td>2026-09-19</td></tr>
+    <tr><th>収録出典数</th><td>全 65 件（PostgreSQL 公式 59 件／Microsoft Learn・Microsoft 公式 6 件）</td></tr>
+    <tr><th>参照日</th><td>すべて 2026-09-19</td></tr>
+    <tr><th>用途</th><td>第0編〜第II編の各記述・各数値の根拠。パラメータシートの「出典」列の ID はこの表に対応する</td></tr>
+  </table>
+</div>
+
+<h2 id="policy">1. 採用方針</h2>
+
+<h3>1.1 一次情報のみを採用する</h3>
+<p>本一式に記載した既定値・上限値・仕様・日付は、<strong>すべて次のいずれかに記載があるものだけ</strong>を採用した。</p>
+<ul>
+  <li><strong>PostgreSQL 公式ドキュメント（バージョン 18 系）</strong> — <code>https://www.postgresql.org/docs/18/</code> 配下</li>
+  <li><strong>PostgreSQL 公式サイトのリリースノート・ニュース・ポリシー</strong> — <code>https://www.postgresql.org/docs/release/</code>、<code>/about/news/</code>、<code>/support/versioning/</code>、<code>/about/licence/</code></li>
+  <li><strong>PostgreSQL 19 のドキュメント・ニュース</strong> — 19 Beta で予告されている変更を記載する箇所に限る</li>
+  <li><strong>Microsoft Learn および Microsoft 公式ブログ</strong> — SQL Server 側の記述に限る</li>
+</ul>
+<p>技術ブログ、Q&amp;A サイト、書籍、ベンダーの解説記事は採用していない。実務上広く知られていても公式の記載を確認できなかった事項は、断定を避け、第I編 第 27 章 27.2 に「未確認事項」として明示した。</p>
+
+<h3>1.2 バージョンの固定</h3>
+<p>PostgreSQL 側は <strong>18 系（<code>/docs/18/</code>）</strong>を参照した。<code>/docs/current/</code> は時間とともに指す先が変わるため使用していない。ただし PostgreSQL 19 の変更予定を記す箇所のみ <code>/docs/19/</code> と 19 Beta のニュースを参照し、本文でも「19 Beta 時点の情報であり GA までに変更されうる」旨を明記した。</p>
+<p>Microsoft Learn 側は既定のバージョン表示（SQL Server 2025＝ver17）のページを参照した。読者の実務経験が SQL Server 2012 世代までであることを踏まえ、<strong>その世代から変わっていない基本概念（復旧モデル、分離レベル、ページ・行サイズ、可用性グループの基本構成）を軸に対比している</strong>。SQL Server 2012 固有の上限値・挙動との差分は確認していない（第I編 27.2 に記載）。</p>
+
+<h3>1.3 推奨値と事実の区別</h3>
+<p>第0編 第 14 章「最初に設定しておく項目」に示した値（<code>shared_buffers</code> を物理メモリの 25% 程度、<code>random_page_cost</code> を SSD なら 1.1〜2.0 など）は、<strong>公式ドキュメントに根拠を持つ「推奨値」ではなく、一般的な出発点として示した目安である</strong>。この旨は当該章および第I編 27.2 に明記し、<strong>第II編 パラメータシートには収録していない</strong>（パラメータシートは公式に記載のある既定値・範囲のみを収録する方針としたため）。</p>
+
+<h2 id="pg">2. PostgreSQL 公式ドキュメント（S-01〜S-59）</h2>
+
+<h3>2.1 全体・バージョン・ライセンス</h3>
+<table class="tbl">
+<thead><tr><th style="width:62px">ID</th><th style="width:30%">原題／和訳</th><th style="width:28%">URL</th><th>主な参照箇所</th></tr></thead>
+<tbody>
+<tr><td class="id">S-01</td><td>PostgreSQL 18.6 Documentation<br>（PostgreSQL 18.6 文書）</td><td><a href="https://www.postgresql.org/docs/18/index.html" target="_blank" rel="noopener">/docs/18/index.html</a></td><td>全体構成、用語、データディレクトリ構成、ALTER SYSTEM と postgresql.auto.conf、識別子の畳み込み、クロスデータベースクエリの制約</td></tr>
+<tr><td class="id">S-02</td><td>Versioning Policy<br>（バージョンポリシー）</td><td><a href="https://www.postgresql.org/support/versioning/" target="_blank" rel="noopener">/support/versioning/</a></td><td>5 年サポート、マイナーリリース間隔（3 か月に 1 回以上）、12〜18 の初回／最終リリース日、マイナー・メジャーアップグレードの方式</td></tr>
+<tr><td class="id">S-03</td><td>E.6. Release 18<br>（リリース 18）</td><td><a href="https://www.postgresql.org/docs/18/release-18.html" target="_blank" rel="noopener">/docs/18/release-18.html</a></td><td>18 の主要強化点（AIO、統計保持、スキップスキャン、uuidv7()、仮想生成列、OAuth、RETURNING の OLD/NEW、時制制約）、Migration to Version 18 の全非互換項目</td></tr>
+<tr><td class="id">S-04</td><td>PostgreSQL 18.6 release notes<br>（18.6 リリースノート）</td><td><a href="https://www.postgresql.org/docs/release/18.6/" target="_blank" rel="noopener">/docs/release/18.6/</a></td><td>リリース日 2026-08-13、28 件の CVE、Migration to Version 18.6（output_plugin_libraries、pgcrypto の PGP 復号、psql の COPY FROM STDIN、GIN の reltuples、btree_gist・ltree の REINDEX）</td></tr>
+<tr><td class="id">S-05</td><td>PostgreSQL 18 Released!<br>（PostgreSQL 18 リリース告知）</td><td><a href="https://www.postgresql.org/about/news/postgresql-18-released-3142/" target="_blank" rel="noopener">/about/news/postgresql-18-released-3142/</a></td><td>AIO による読み取り最大 3 倍、AIO 対象操作、pg_upgrade の改善（--jobs の並列化、--swap）</td></tr>
+<tr><td class="id">S-06</td><td>PostgreSQL 19 Beta 1 Released!<br>（19 Beta 1 リリース告知）</td><td><a href="https://www.postgresql.org/about/news/postgresql-19-beta-1-released-3313/" target="_blank" rel="noopener">/about/news/postgresql-19-beta-1-released-3313/</a></td><td>19 の予定機能（io_min/max_workers、autovacuum の並列化、REPACK CONCURRENTLY、SQL/PGQ、シーケンス複製、オンラインのチェックサム有効化、default_toast_compression=lz4、pg_stat_lock/pg_stat_recovery、pg_hosts.conf）、GA 時期</td></tr>
+<tr><td class="id">S-07</td><td>PostgreSQL 18.6, 17.11, 16.15, 15.19, 14.24 and 19 Beta 3 Released!</td><td><a href="https://www.postgresql.org/about/news/postgresql-186-1711-1615-1519-1424-and-19-beta-3-released-3365/" target="_blank" rel="noopener">/about/news/postgresql-186-…-3365/</a></td><td>2026-08-13 の同時リリース、<strong>18.5 がリグレッションにより欠番</strong>、PostgreSQL 14 の EOL 予告（2026-11-12）、主要 CVE</td></tr>
+<tr><td class="id">S-08</td><td>E.1. Release 19<br>（リリース 19）</td><td><a href="https://www.postgresql.org/docs/19/release-19.html" target="_blank" rel="noopener">/docs/19/release-19.html</a></td><td>Migration to Version 19 の非互換項目（RADIUS 削除、JIT の既定 off）、MD5 は削除せず警告、vacuumdb --analyze-only の挙動変更</td></tr>
+<tr><td class="id">S-09</td><td>PostgreSQL License<br>（PostgreSQL ライセンス）</td><td><a href="https://www.postgresql.org/about/licence/" target="_blank" rel="noopener">/about/licence/</a></td><td>ライセンス全文、BSD／MIT 類似である旨、著作権表記（1996-2026 PGDG ／ 1994 UC Regents）</td></tr>
+<tr><td class="id">S-10</td><td>Supported Platforms<br>（対応プラットフォーム）</td><td><a href="https://www.postgresql.org/docs/18/supported-platforms.html" target="_blank" rel="noopener">/docs/18/supported-platforms.html</a></td><td>対応 OS（Linux／Windows／FreeBSD／OpenBSD／NetBSD／DragonFlyBSD／macOS／Solaris／illumos）、対応 CPU アーキテクチャ</td></tr>
+</tbody>
+</table>
+
+<h3>2.2 サーバー設定（第 19 章）</h3>
+<table class="tbl">
+<thead><tr><th style="width:62px">ID</th><th style="width:30%">原題／和訳</th><th style="width:28%">URL</th><th>主な参照箇所</th></tr></thead>
+<tbody>
+<tr><td class="id">S-11</td><td>19.4. Resource Consumption<br>（資源の消費）</td><td><a href="https://www.postgresql.org/docs/18/runtime-config-resource.html" target="_blank" rel="noopener">/docs/18/runtime-config-resource.html</a></td><td>shared_buffers、work_mem、maintenance_work_mem、各 SLRU バッファ、io_method／io_workers／io_max_concurrency／io_combine_limit、effective_io_concurrency、bgwriter_*、max_worker_processes、max_parallel_*、file_copy_method ほか</td></tr>
+<tr><td class="id">S-12</td><td>19.3. Connections and Authentication<br>（接続と認証）</td><td><a href="https://www.postgresql.org/docs/18/runtime-config-connection.html" target="_blank" rel="noopener">/docs/18/runtime-config-connection.html</a></td><td>listen_addresses、port、max_connections、reserved_connections、TCP キープアライブ、authentication_timeout、password_encryption、scram_iterations、md5_password_warnings、oauth_validator_libraries、SSL 系パラメータ全般</td></tr>
+<tr><td class="id">S-13</td><td>19.5. Write Ahead Log<br>（先行書き込みログ）</td><td><a href="https://www.postgresql.org/docs/18/runtime-config-wal.html" target="_blank" rel="noopener">/docs/18/runtime-config-wal.html</a></td><td>wal_level、fsync、synchronous_commit、full_page_writes、wal_compression、wal_buffers、checkpoint_*、max/min_wal_size、archive_*、restore_command、recovery_target_*、summarize_wal ほか</td></tr>
+<tr><td class="id">S-14</td><td>19.6. Replication<br>（レプリケーション）</td><td><a href="https://www.postgresql.org/docs/18/runtime-config-replication.html" target="_blank" rel="noopener">/docs/18/runtime-config-replication.html</a></td><td>max_wal_senders、max_replication_slots、output_plugin_libraries、wal_keep_size、max_slot_wal_keep_size、idle_replication_slot_timeout、synchronous_standby_names、hot_standby、hot_standby_feedback、max_active_replication_origins ほか</td></tr>
+<tr><td class="id">S-15</td><td>19.7. Query Planning<br>（問い合わせ計画）</td><td><a href="https://www.postgresql.org/docs/18/runtime-config-query.html" target="_blank" rel="noopener">/docs/18/runtime-config-query.html</a></td><td>enable_* 全 24 種、コスト定数、effective_cache_size、jit 系、GEQO 系、default_statistics_target、from/join_collapse_limit、plan_cache_mode ほか</td></tr>
+<tr><td class="id">S-16</td><td>19.8. Error Reporting and Logging<br>（エラー報告とログ取得）</td><td><a href="https://www.postgresql.org/docs/18/runtime-config-logging.html" target="_blank" rel="noopener">/docs/18/runtime-config-logging.html</a></td><td>log_destination、logging_collector、ローテーション、log_min_*、log_line_prefix、log_checkpoints、log_connections（18 で文字列リスト化）、log_lock_failures（18 新）、CSV／JSON ログ ほか</td></tr>
+<tr><td class="id">S-17</td><td>19.9. Run-time Statistics<br>（実行時統計）</td><td><a href="https://www.postgresql.org/docs/18/runtime-config-statistics.html" target="_blank" rel="noopener">/docs/18/runtime-config-statistics.html</a></td><td>track_activities、track_activity_query_size、track_counts、track_io_timing、track_wal_io_timing、track_cost_delay_timing、stats_fetch_consistency、compute_query_id、log_*_stats</td></tr>
+<tr><td class="id">S-18</td><td>19.10. Automatic Vacuuming<br>（自動バキューム）</td><td><a href="https://www.postgresql.org/docs/18/runtime-config-autovacuum.html" target="_blank" rel="noopener">/docs/18/runtime-config-autovacuum.html</a></td><td>autovacuum、autovacuum_worker_slots（18 新）、autovacuum_max_workers、各しきい値・スケールファクタ、autovacuum_vacuum_max_threshold（18 新）、凍結年齢、vacuum_cost_*、vacuum_max_eager_freeze_failure_rate（18 新）</td></tr>
+<tr><td class="id">S-19</td><td>19.11. Client Connection Defaults<br>（クライアント接続のデフォルト）</td><td><a href="https://www.postgresql.org/docs/18/runtime-config-client.html" target="_blank" rel="noopener">/docs/18/runtime-config-client.html</a></td><td>search_path、row_security、default_toast_compression、各種タイムアウト、bytea_output、DateStyle、TimeZone、lc_*、shared_preload_libraries、extension_control_path ほか</td></tr>
+<tr><td class="id">S-20</td><td>19.12. Lock Management<br>（ロック管理）</td><td><a href="https://www.postgresql.org/docs/18/runtime-config-locks.html" target="_blank" rel="noopener">/docs/18/runtime-config-locks.html</a></td><td>deadlock_timeout、max_locks_per_transaction とロックテーブル容量の式、max_pred_locks_per_transaction／_relation／_page、行ロックが対象外である旨、スタンバイでの要件</td></tr>
+<tr><td class="id">S-21</td><td>19.13. Version and Platform Compatibility<br>（バージョンと移植性の互換性）</td><td><a href="https://www.postgresql.org/docs/18/runtime-config-compatible.html" target="_blank" rel="noopener">/docs/18/runtime-config-compatible.html</a></td><td>array_nulls、backslash_quote、standard_conforming_strings、transform_null_equals、allow_alter_system ほか</td></tr>
+<tr><td class="id">S-22</td><td>19.14. Error Handling<br>（エラー処理）</td><td><a href="https://www.postgresql.org/docs/18/runtime-config-error-handling.html" target="_blank" rel="noopener">/docs/18/runtime-config-error-handling.html</a></td><td>exit_on_error、restart_after_crash、data_sync_retry、recovery_init_sync_method</td></tr>
+</tbody>
+</table>
+
+<h3>2.3 物理構造・データ型・上限</h3>
+<table class="tbl">
+<thead><tr><th style="width:62px">ID</th><th style="width:30%">原題／和訳</th><th style="width:28%">URL</th><th>主な参照箇所</th></tr></thead>
+<tbody>
+<tr><td class="id">S-23</td><td>Appendix K. PostgreSQL Limits<br>（PostgreSQL の制限）</td><td><a href="https://www.postgresql.org/docs/18/limits.html" target="_blank" rel="noopener">/docs/18/limits.html</a></td><td>Table K.1 の全項目（リレーション 32TB、列 1,600、フィールド 1GB、識別子 63 バイト、クエリパラメータ 65,535 ほか）、削除済み列の算入、外部格納値 18 バイトポインタ、2^32 個の注記</td></tr>
+<tr><td class="id">S-24</td><td>Database Page Layout<br>（データベースページのレイアウト）</td><td><a href="https://www.postgresql.org/docs/18/storage-page-layout.html" target="_blank" rel="noopener">/docs/18/storage-page-layout.html</a></td><td>ページサイズ 8kB とコンパイル時固定、PageHeaderData 24 バイト、ItemIdData 4 バイト、HeapTupleHeaderData「多くの機種で 23 バイト」、t_hoff と MAXALIGN、special space</td></tr>
+<tr><td class="id">S-25</td><td>66.2. TOAST</td><td><a href="https://www.postgresql.org/docs/18/storage-toast.html" target="_blank" rel="noopener">/docs/18/storage-toast.html</a></td><td>TOAST_TUPLE_THRESHOLD／TARGET（通常 2kB）、TOAST_MAX_CHUNK_SIZE（約 2000 バイト）、PLAIN／EXTENDED／EXTERNAL／MAIN、1GB（2^30−1）の上限、COMPRESSION 列オプション</td></tr>
+<tr><td class="id">S-42</td><td>Chapter 8. Data Types<br>（データ型）</td><td><a href="https://www.postgresql.org/docs/18/datatype.html" target="_blank" rel="noopener">/docs/18/datatype.html</a></td><td>Table 8.1 の全型と別名（幾何型、ネットワーク型、tsvector／tsquery、pg_lsn、pg_snapshot、txid_snapshot の非推奨 ほか）</td></tr>
+<tr><td class="id">S-43</td><td>8.1. Numeric Types<br>（数値データ型）</td><td><a href="https://www.postgresql.org/docs/18/datatype-numeric.html" target="_blank" rel="noopener">/docs/18/datatype-numeric.html</a></td><td>Table 8.2 の格納サイズと範囲、numeric の精度上限（明示 1000 桁／無指定 131072・16383 桁）、スケール -1000〜1000、NaN・Infinity の扱い、シーケンスの欠番</td></tr>
+<tr><td class="id">S-44</td><td>8.5. Date/Time Types<br>（日付／時刻データ型）</td><td><a href="https://www.postgresql.org/docs/18/datatype-datetime.html" target="_blank" rel="noopener">/docs/18/datatype-datetime.html</a></td><td>Table 8.9 の格納サイズ・範囲・解像度、timestamptz が UTC 保存でタイムゾーンを保持しない旨、interval の 3 フィールド構造</td></tr>
+<tr><td class="id">S-45</td><td>8.14. JSON Types<br>（JSON データ型）</td><td><a href="https://www.postgresql.org/docs/18/datatype-json.html" target="_blank" rel="noopener">/docs/18/datatype-json.html</a></td><td>json と jsonb の差異（原文引用）、jsonb を推奨する記述、GIN の jsonb_ops／jsonb_path_ops の対応演算子とサイズ特性、jsonpath、添字記法</td></tr>
+<tr><td class="id">S-41</td><td>Collation Support<br>（照合順序サポート）</td><td><a href="https://www.postgresql.org/docs/18/collation.html" target="_blank" rel="noopener">/docs/18/collation.html</a></td><td>libc／icu プロバイダ、組み込み照合順序（unicode／ucs_basic／pg_unicode_fast／pg_c_utf8／C／POSIX／default）、決定的・非決定的照合順序、<strong>B-tree が非決定的照合順序で重複排除を使えない旨</strong>、照合順序の衝突規則</td></tr>
+<tr><td class="id">S-55</td><td>CREATE TABLE</td><td><a href="https://www.postgresql.org/docs/18/sql-createtable.html" target="_blank" rel="noopener">/docs/18/sql-createtable.html</a></td><td>Storage Parameters 全般（fillfactor 既定 100／B-tree インデックス 90、toast_tuple_target、autovacuum_enabled、vacuum_index_cleanup、vacuum_max_eager_freeze_failure_rate、テーブル単位の autovacuum_* 上書き、toast.* パラメータ、user_catalog_table）</td></tr>
+</tbody>
+</table>
+
+<h3>2.4 トランザクション・VACUUM・WAL</h3>
+<table class="tbl">
+<thead><tr><th style="width:62px">ID</th><th style="width:30%">原題／和訳</th><th style="width:28%">URL</th><th>主な参照箇所</th></tr></thead>
+<tbody>
+<tr><td class="id">S-26</td><td>13.2. Transaction Isolation<br>（トランザクションの分離）</td><td><a href="https://www.postgresql.org/docs/18/transaction-iso.html" target="_blank" rel="noopener">/docs/18/transaction-iso.html</a></td><td>異常現象の対応表（原文）、Read Uncommitted が Read Committed として動作する旨、Read Committed／Repeatable Read（スナップショット分離）／Serializable（SSI・述語ロック・SIReadLock）の挙動、40001 の再試行要求、READ ONLY DEFERRABLE</td></tr>
+<tr><td class="id">S-27</td><td>Routine Vacuuming<br>（定常的なバキューム作業）</td><td><a href="https://www.postgresql.org/docs/18/routine-vacuuming.html" target="_blank" rel="noopener">/docs/18/routine-vacuuming.html</a></td><td>VACUUM の 4 つの目的、VACUUM と VACUUM FULL の差、XID 32 ビット・40 億／20 億、FrozenTransactionId、警告 4000 万／停止 300 万、autovacuum_freeze_max_age と pg_xact・pg_commit_ts の容量、multixact 周回と約 10GB／20GB、しきい値の式、パーティションテーブルを処理しない旨、anti-wraparound が中断できない旨</td></tr>
+<tr><td class="id">S-48</td><td>Write-Ahead Logging (WAL)<br>（WAL の概要）</td><td><a href="https://www.postgresql.org/docs/18/wal-intro.html" target="_blank" rel="noopener">/docs/18/wal-intro.html</a></td><td>WAL の中心原則（原文）、ロールフォワード復旧、fsync 削減の理由、1 回の fsync で多数のコミットを確定できる旨、オンラインバックアップと PITR の基盤であること</td></tr>
+<tr><td class="id">S-49</td><td>WAL Configuration<br>（WAL の設定）</td><td><a href="https://www.postgresql.org/docs/18/wal-configuration.html" target="_blank" rel="noopener">/docs/18/wal-configuration.html</a></td><td>チェックポイントの契機とスキップ条件、full_page_writes との相互作用（原文）、checkpoint_completion_target 0.9 と 0.9 超を推奨しない旨、WAL ファイル保持の見積り（移動平均）、wal_keep_size の独立性、checkpoint_warning</td></tr>
+<tr><td class="id">S-46</td><td>Chapter 15. Parallel Query<br>（パラレルクエリ）</td><td><a href="https://www.postgresql.org/docs/18/parallel-query.html" target="_blank" rel="noopener">/docs/18/parallel-query.html</a></td><td>並列化できる操作（スキャン・ジョイン・集約・アペンド）、恩恵を受けるクエリの性質、2 倍〜4 倍の高速化</td></tr>
+<tr><td class="id">S-47</td><td>15.2. When Can Parallel Query Be Used?<br>（パラレルクエリが使える条件）</td><td><a href="https://www.postgresql.org/docs/18/when-can-parallel-query-be-used.html" target="_blank" rel="noopener">/docs/18/when-can-parallel-query-be-used.html</a></td><td>並列計画が生成されない 4 条件、並列実行されない 3 条件、ユーザー定義関数が既定で PARALLEL UNSAFE である旨</td></tr>
+</tbody>
+</table>
+
+<h3>2.5 バックアップ・レプリケーション・可用性</h3>
+<table class="tbl">
+<thead><tr><th style="width:62px">ID</th><th style="width:30%">原題／和訳</th><th style="width:28%">URL</th><th>主な参照箇所</th></tr></thead>
+<tbody>
+<tr><td class="id">S-34</td><td>Backup and Restore<br>（バックアップとリストア）</td><td><a href="https://www.postgresql.org/docs/18/backup.html" target="_blank" rel="noopener">/docs/18/backup.html</a></td><td>3 方式（SQL ダンプ／ファイルシステムレベル／継続的アーカイブと PITR）の位置づけ、pg_dumpall が必要な理由、各方式の適用範囲</td></tr>
+<tr><td class="id">S-53</td><td>pg_basebackup</td><td><a href="https://www.postgresql.org/docs/18/app-pgbasebackup.html" target="_blank" rel="noopener">/docs/18/app-pgbasebackup.html</a></td><td>出力形式、圧縮方式（gzip／lz4／zstd、クライアント側・サーバー側）、-X stream／fetch／none、-R、-S／-C、-c fast／spread、増分バックアップ（-i と pg_combinebackup）、クラスタ全体が対象である旨、スタンバイからのバックアップ制約</td></tr>
+<tr><td class="id">S-54</td><td>pg_dump</td><td><a href="https://www.postgresql.org/docs/18/app-pgdump.html" target="_blank" rel="noopener">/docs/18/app-pgdump.html</a></td><td>一貫性とブロックしない旨（原文）、「本番の定常バックアップの適切な選択肢ではない」旨、4 形式と並列ダンプ・選択的リストアの可否、ACCESS SHARE ロック、ロールとテーブルスペースが含まれない旨、ラージオブジェクトの扱い、復元時の任意コード実行に関するセキュリティ警告</td></tr>
+<tr><td class="id">S-29</td><td>Comparison of Different Solutions<br>（さまざまな解決策の比較）</td><td><a href="https://www.postgresql.org/docs/18/different-replication-solutions.html" target="_blank" rel="noopener">/docs/18/different-replication-solutions.html</a></td><td>8 方式の比較（共有ディスク／ファイルシステム／WAL シッピング／論理／トリガベース／SQL ミドルウェア／非同期・同期マルチマスタ）、同期マルチマスタを PostgreSQL がネイティブに提供していない旨</td></tr>
+<tr><td class="id">S-51</td><td>Log-Shipping Standby Servers<br>（ログシッピングスタンバイサーバー）</td><td><a href="https://www.postgresql.org/docs/18/warm-standby.html" target="_blank" rel="noopener">/docs/18/warm-standby.html</a></td><td>standby.signal と primary_conninfo、レプリケーションスロットの定義（原文）、max_slot_wal_keep_size の注意、カスケードレプリケーション、synchronous_commit の各レベル、FIRST／ANY 構文、同期レプリケーションの計画上の注意、REPLICATION ロールを使い SUPERUSER にしない旨</td></tr>
+<tr><td class="id">S-30</td><td>Chapter 29. Logical Replication<br>（論理レプリケーション）</td><td><a href="https://www.postgresql.org/docs/18/logical-replication.html" target="_blank" rel="noopener">/docs/18/logical-replication.html</a></td><td>パブリッシュ／サブスクライブモデル、適用順序、用途（異メジャーバージョン間の複製を含む）、wal_level=logical とレプリカアイデンティティの要件</td></tr>
+<tr><td class="id">S-31</td><td>Restrictions（論理レプリケーションの制限）</td><td><a href="https://www.postgresql.org/docs/18/logical-replication-restrictions.html" target="_blank" rel="noopener">/docs/18/logical-replication-restrictions.html</a></td><td>7 項目の制限（スキーマ・DDL、シーケンス、TRUNCATE と外部キー、ラージオブジェクト、テーブル以外のリレーション、パーティションと publish_via_partition_root、REPLICA IDENTITY FULL と point・box）</td></tr>
+</tbody>
+</table>
+
+<h3>2.6 セキュリティ・スキーマ設計</h3>
+<table class="tbl">
+<thead><tr><th style="width:62px">ID</th><th style="width:30%">原題／和訳</th><th style="width:28%">URL</th><th>主な参照箇所</th></tr></thead>
+<tbody>
+<tr><td class="id">S-32</td><td>Authentication Methods<br>（認証方式）</td><td><a href="https://www.postgresql.org/docs/18/auth-methods.html" target="_blank" rel="noopener">/docs/18/auth-methods.html</a></td><td>15 の認証方式の一覧と概要、ローカルは peer／リモートはパスワード認証という推奨</td></tr>
+<tr><td class="id">S-33</td><td>The pg_hba.conf File<br>（pg_hba.conf ファイル）</td><td><a href="https://www.postgresql.org/docs/18/auth-pg-hba-conf.html" target="_blank" rel="noopener">/docs/18/auth-pg-hba-conf.html</a></td><td>レコード形式、6 つの接続種別、DATABASE／USER／ADDRESS の各キーワード、<strong>「最初に一致した 1 行のみ・フォールスルーしない」規則（原文）</strong>、clientcert／clientname、include 系、pg_hba_file_rules、IPv4/IPv6 の一致規則</td></tr>
+<tr><td class="id">S-36</td><td>Privileges<br>（権限）</td><td><a href="https://www.postgresql.org/docs/18/ddl-priv.html" target="_blank" rel="noopener">/docs/18/ddl-priv.html</a></td><td>15 種の権限とその内容、Table 5.1 の ACL 略号と適用対象、PUBLIC への既定付与と既定付与のない対象</td></tr>
+<tr><td class="id">S-37</td><td>Predefined Roles<br>（定義済みロール）</td><td><a href="https://www.postgresql.org/docs/18/predefined-roles.html" target="_blank" rel="noopener">/docs/18/predefined-roles.html</a></td><td>16 の定義済みロールとその説明、pg_read_all_data／pg_write_all_data が RLS を迂回しない旨、pg_monitor の包含関係、pg_database_owner が public スキーマを所有する旨</td></tr>
+<tr><td class="id">S-57</td><td>Role Attributes<br>（ロールの属性）</td><td><a href="https://www.postgresql.org/docs/18/role-attributes.html" target="_blank" rel="noopener">/docs/18/role-attributes.html</a></td><td>LOGIN／SUPERUSER／CREATEDB／CREATEROLE／REPLICATION／BYPASSRLS／INHERIT／CONNECTION LIMIT／PASSWORD／VALID UNTIL、CREATEROLE の 16 以降の制限、INHERIT の個別上書き</td></tr>
+<tr><td class="id">S-50</td><td>Row Security Policies<br>（行セキュリティポリシー）</td><td><a href="https://www.postgresql.org/docs/18/ddl-rowsecurity.html" target="_blank" rel="noopener">/docs/18/ddl-rowsecurity.html</a></td><td>ENABLE／FORCE ROW LEVEL SECURITY、既定拒否、PERMISSIVE（OR）と RESTRICTIVE（AND）、USING と WITH CHECK、迂回できる 3 主体、row_security = off の挙動</td></tr>
+<tr><td class="id">S-35</td><td>Table Partitioning<br>（テーブルのパーティショニング）</td><td><a href="https://www.postgresql.org/docs/18/ddl-partitioning.html" target="_blank" rel="noopener">/docs/18/ddl-partitioning.html</a></td><td>RANGE／LIST／HASH、ATTACH／DETACH（CONCURRENTLY を含む）、4 項目の制限（原文）、プルーニングの 2 段階、partitionwise の既定 off、設計指針、継承ベースとの比較</td></tr>
+</tbody>
+</table>
+
+<h3>2.7 監視・インデックス・運用ツール</h3>
+<table class="tbl">
+<thead><tr><th style="width:62px">ID</th><th style="width:30%">原題／和訳</th><th style="width:28%">URL</th><th>主な参照箇所</th></tr></thead>
+<tbody>
+<tr><td class="id">S-38</td><td>The Cumulative Statistics System<br>（累積統計システム）</td><td><a href="https://www.postgresql.org/docs/18/monitoring-stats.html" target="_blank" rel="noopener">/docs/18/monitoring-stats.html</a></td><td>Table 27.1（動的統計ビュー）と Table 27.2（累積統計ビュー）の一覧、pg_stat_database の 18 の列、pg_stat_io、pg_stat_recovery_prefetch の 18 での表示</td></tr>
+<tr><td class="id">S-28</td><td>Index Types<br>（インデックスの種類）</td><td><a href="https://www.postgresql.org/docs/18/indexes-types.html" target="_blank" rel="noopener">/docs/18/indexes-types.html</a></td><td>B-tree／Hash／GiST／SP-GiST／GIN／BRIN の対応演算子・用途・格納特性、最近傍探索、BRIN の記憶域特性</td></tr>
+<tr><td class="id">S-40</td><td>Appendix F. Additional Supplied Modules and Extensions<br>（追加提供モジュールと拡張）</td><td><a href="https://www.postgresql.org/docs/18/contrib.html" target="_blank" rel="noopener">/docs/18/contrib.html</a></td><td>同梱 50 モジュールの一覧と概要、信頼された拡張（trusted）20 種、pg_overexplain（18 新）</td></tr>
+<tr><td class="id">S-52</td><td>pg_stat_statements</td><td><a href="https://www.postgresql.org/docs/18/pgstatstatements.html" target="_blank" rel="noopener">/docs/18/pgstatstatements.html</a></td><td>shared_preload_libraries による有効化、max（既定 5000）／track／track_utility／track_planning／save、追跡される列、正規化と IN リストの圧縮、queryid の安定性、閲覧権限</td></tr>
+<tr><td class="id">S-39</td><td>pg_upgrade</td><td><a href="https://www.postgresql.org/docs/18/pgupgrade.html" target="_blank" rel="noopener">/docs/18/pgupgrade.html</a></td><td>対応ソースバージョン（9.2.X 以降）、5 つの転送モードとトレードオフ、--jobs、既定ポート 50432、18 の統計移行と必須の vacuumdb、--set-char-signedness、--sync-method、reg* 型の制限、拡張と論理スロットの扱い、セキュリティ警告、復帰可能性</td></tr>
+<tr><td class="id">S-56</td><td>initdb</td><td><a href="https://www.postgresql.org/docs/18/app-initdb.html" target="_blank" rel="noopener">/docs/18/app-initdb.html</a></td><td>-D／-E／--locale／--locale-provider（既定 libc）、<strong>--data-checksums が 18 で既定有効</strong>、--wal-segsize（既定 16MB、1〜1024MB の 2 のべき乗、後から変更不可）、-U／--pwfile</td></tr>
+<tr><td class="id">S-58</td><td>EXPLAIN</td><td><a href="https://www.postgresql.org/docs/18/sql-explain.html" target="_blank" rel="noopener">/docs/18/sql-explain.html</a></td><td>各オプションの既定値、<strong>ANALYZE 指定時に BUFFERS が自動的に含まれる旨</strong>、SERIALIZE／MEMORY／GENERIC_PLAN／FORMAT</td></tr>
+<tr><td class="id">S-59</td><td>Release Notes（索引）</td><td><a href="https://www.postgresql.org/docs/release/" target="_blank" rel="noopener">/docs/release/</a></td><td>18.x・17.x の公開済みマイナーバージョン一覧（18.5 の欠番の確認に使用）</td></tr>
+</tbody>
+</table>
+
+<h2 id="ms">3. Microsoft Learn・Microsoft 公式（S-60〜S-65）</h2>
+<table class="tbl">
+<thead><tr><th style="width:62px">ID</th><th style="width:30%">原題／和訳</th><th style="width:28%">URL</th><th>主な参照箇所</th></tr></thead>
+<tbody>
+<tr><td class="id">S-60</td><td>Maximum Capacity Specifications for SQL Server<br>（SQL Server の最大容量仕様）</td><td><a href="https://learn.microsoft.com/en-us/sql/sql-server/maximum-capacity-specifications-for-sql-server" target="_blank" rel="noopener">learn.microsoft.com/…/maximum-capacity-specifications-for-sql-server</a></td><td>データベース 524,272TB、列 1,024、行 8,060 バイトと行オーバーフロー（24 バイトのルート）、インデックスキー 900／1,700 バイト、非クラスタ化 999、識別子 128 文字、パーティション 15,000、ユーザー接続 32,767、ネスト 32、外部キー 253／10,000</td></tr>
+<tr><td class="id">S-61</td><td>SET TRANSACTION ISOLATION LEVEL (Transact-SQL)</td><td><a href="https://learn.microsoft.com/en-us/sql/t-sql/statements/set-transaction-isolation-level-transact-sql" target="_blank" rel="noopener">learn.microsoft.com/…/set-transaction-isolation-level-transact-sql</a></td><td>5 レベルの定義、READ COMMITTED が既定であること、READ_COMMITTED_SNAPSHOT の OFF／ON による実装の違い、REPEATABLE READ でファントムが起こる旨、SNAPSHOT と ALLOW_SNAPSHOT_ISOLATION、SERIALIZABLE の範囲ロック</td></tr>
+<tr><td class="id">S-62</td><td>Recovery Models (SQL Server)<br>（復旧モデル）</td><td><a href="https://learn.microsoft.com/en-us/sql/relational-databases/backup-restore/recovery-models-sql-server" target="_blank" rel="noopener">learn.microsoft.com/…/recovery-models-sql-server</a></td><td>SIMPLE／FULL／BULK_LOGGED の定義、SIMPLE で使えない機能（ログ配布、可用性グループ、PITR）、FULL でログバックアップを取らないとログが増え続ける旨、RPO／RTO 比較表</td></tr>
+<tr><td class="id">S-63</td><td>What is an Always On availability group?<br>（Always On 可用性グループとは）</td><td><a href="https://learn.microsoft.com/en-us/sql/database-engine/availability-groups/windows/overview-of-always-on-availability-groups-sql-server" target="_blank" rel="noopener">learn.microsoft.com/…/overview-of-always-on-availability-groups-sql-server</a></td><td>プライマリ 1＋セカンダリ 1〜8、同期コミットは最大 5（2019 以降）、WSFC 必須、同期／非同期コミット、フェイルオーバーの 3 形態、可用性グループリスナー、自動ページ修復、セッションタイムアウト既定 10 秒（最小 5 秒）、Standard は基本可用性グループ</td></tr>
+<tr><td class="id">S-64</td><td>SQL Server 2025 is Now Generally Available<br>（SQL Server 2025 一般提供開始）</td><td><a href="https://techcommunity.microsoft.com/blog/sqlserver/sql-server-2025-is-now-generally-available/4470570" target="_blank" rel="noopener">techcommunity.microsoft.com/…/4470570</a></td><td>SQL Server 2025 の GA 日（2025-11-18）</td></tr>
+<tr><td class="id">S-65</td><td>SQL Server 2025 build versions (KB5005684)<br>（SQL Server 2025 ビルドバージョン）</td><td><a href="https://learn.microsoft.com/en-us/troubleshoot/sql/releases/sqlserver-2025/build-versions" target="_blank" rel="noopener">learn.microsoft.com/…/sqlserver-2025/build-versions</a></td><td>SQL Server 2025 の内部バージョン（17.x）、GA ビルド 17.0.1000.7</td></tr>
+</tbody>
+</table>
+
+<h2 id="method">4. 取得方法と検証の範囲</h2>
+
+<h3>4.1 取得方法</h3>
+<p>各ページは 2026-09-19 に直接取得し、本文の記述から値を読み取った。数値・既定値は原文の表または本文の記載をそのまま採用し、<strong>推定による補完は行っていない</strong>。原文の重要な断定（分離レベルの異常表、pg_hba.conf の評価規則、VACUUM FULL のロック、pg_dump の一貫性、論理レプリケーションの制限、チェックポイントと full_page_writes の相互作用など）は、訳出のうえで引用であることが分かる形で本文に記載した。</p>
+
+<h3>4.2 部分取得にとどまった出典</h3>
+<div class="note">
+<p>次の 3 件は、ページの一部のみを参照しており、そのページの全内容を確認したわけではない。これらに関連する記述は、本一式では確認できた範囲に限定している。</p>
+<ul>
+  <li><strong>S-10（Supported Platforms）</strong> — 対応 OS と CPU アーキテクチャの記載は確認したが、<strong>Windows のバージョン下限や 32 ビットビルドの提供有無に関する記載は確認できなかった</strong>。プラットフォーム固有の注記（Platform-Specific Notes）は別ページであり、本調査では取得していない。</li>
+  <li><strong>S-41（Collation Support）</strong> — プロバイダ、組み込み照合順序、決定性、衝突規則は確認したが、<strong>照合順序プロバイダのバージョン変更に伴うインデックス不整合に関する明示的な記述は確認できなかった</strong>。</li>
+  <li><strong>S-04（18.6 リリースノート）</strong> — Migration 節と主要 CVE は確認したが、<strong>28 件すべての CVE の詳細と影響評価は行っていない</strong>。</li>
+</ul>
+</div>
+
+<h3>4.3 本文で「未確認」とした事項</h3>
+<p>次の事項は、公式の記載を確認できなかったため断定していない。詳細は第I編 第 27 章 27.2 を参照。</p>
+<ol>
+  <li>Windows のサポート対象バージョン下限、32 ビット Windows の提供有無</li>
+  <li>照合順序プロバイダのバージョン変更によるインデックス不整合</li>
+  <li>TOAST テーブルの行数上限（Appendix K の「理論上 2<sup>32</sup> 個の外部格納値」という注記のみ確認）</li>
+  <li><code>file_extend_method</code> というパラメータの存在（第II編には収録していない）</li>
+  <li>HeapTupleHeaderData の MAXALIGN 後のサイズ（原文は「多くの機種で 23 バイト」の固定ヘッダとのみ記載）</li>
+  <li>PostgreSQL 19 の GA 確定日（「2026 年 9〜10 月」という記載のみ）</li>
+  <li>PostgreSQL 19 の各機能の最終仕様（Beta 3 時点の情報）</li>
+  <li>SQL Server 2012 固有の上限値・挙動と、本書が参照した SQL Server 2016 以降のドキュメントとの差分</li>
+</ol>
+
+<h2 id="update">5. 更新時の確認手順</h2>
+<p>本一式の内容を更新する際は、次の順で確認すると差分を把握しやすい。</p>
+<ol>
+  <li><strong>S-02（Versioning Policy）</strong>で、各メジャーバージョンの最新マイナーと EOL 日を確認する。とくに PostgreSQL 14 の EOL（2026-11-12）通過後は表の書き換えが必要になる。</li>
+  <li><strong>S-59（Release Notes 索引）</strong>で、18 系に新しいマイナーが出ていないかを確認する。出ていれば、そのリリースノートの「Migration to Version 18.X」節を<strong>必ず全文確認する</strong>（18.6 のように、マイナーリリースでも管理者の作業が必要になる場合がある）。</li>
+  <li><strong>S-08（Release 19）と S-06（19 Beta 1 告知）</strong>で、PostgreSQL 19 が GA したかを確認する。GA 後は「19 予定」としたタグをすべて見直し、Migration to Version 19 の全項目を第I編 2.6 に反映する。とくに <strong>RADIUS 認証の削除</strong>、<strong>JIT の既定 off</strong>、<strong><code>default_toast_compression</code> の lz4 化</strong>は第II編の該当行の更新が必要になる。</li>
+  <li><strong>S-11〜S-22（サーバー設定の各節）</strong>で、既定値の変更がないかを確認する。メジャーバージョンアップ時はこの 12 ページを機械的に突き合わせるのが確実である。</li>
+  <li><strong>S-23（Appendix K）</strong>で上限値の変更を確認する。</li>
+  <li>Microsoft 側は <strong>S-60（最大容量仕様）</strong>と <strong>S-63（可用性グループ）</strong>の更新日（ページ上部の ms.date）を確認する。</li>
+</ol>
+
+<h2 id="scope">6. 本一式が扱わなかった領域</h2>
+<p>次の 12 領域は本調査の対象外である。いずれも公式の PostgreSQL ドキュメントに含まれない、または本一式の目的（コア機能の仕様把握と SQL Server との対比）を超えるためである。</p>
+<ol>
+  <li>第三者拡張の仕様（PostGIS、pgvector、TimescaleDB、Citus、pg_repack、pg_cron、pgaudit、pg_hint_plan ほか）</li>
+  <li>HA 管理ソフトウェア（Patroni、repmgr、pg_auto_failover、pgpool-II）</li>
+  <li>接続プーラ（PgBouncer、pgpool-II）</li>
+  <li>バックアップ管理ツール（pgBackRest、Barman）</li>
+  <li>商用ディストリビューション（EDB Postgres Advanced Server ほか）と第三者による延長サポート</li>
+  <li>クラウドのマネージドサービス（Amazon RDS／Aurora、Azure Database for PostgreSQL、Google Cloud SQL／AlloyDB）固有の制約・パラメータ・料金</li>
+  <li>移行ツール（AWS Schema Conversion Tool、Azure Database Migration Service、pgloader、Babelfish for PostgreSQL）</li>
+  <li>日本語全文検索のための形態素解析拡張</li>
+  <li>性能チューニングの実測値・ベンチマーク結果</li>
+  <li>OS チューニング（カーネルパラメータ、ファイルシステム、ストレージ構成）</li>
+  <li>PostgreSQL の内部実装（ソースコードレベルの動作、C 言語 API、拡張の開発方法）</li>
+  <li>SQL Server 側の詳細仕様のうち、本一式の対比に必要な範囲を超えるもの（インメモリ OLTP、列ストア、Polybase、SSIS／SSAS／SSRS、Azure Arc 連携など）</li>
+</ol>
+
+<footer>
+<p>別冊 出典一覧表（PG-SRC-2026-01 v1.0）／作成日 2026-09-19。<br>
+全 65 出典、参照日はすべて 2026-09-19。URL は参照時点のものであり、サイト構成の変更により移動する可能性がある。PostgreSQL 公式ドキュメントはバージョン固定の <code>/docs/18/</code> を参照しているため、18 系がサポート終了（2030-11-14）するまでは同一の URL で参照できる見込みである。</p>
+</footer>
+
+</div>
+</body>
+</html>

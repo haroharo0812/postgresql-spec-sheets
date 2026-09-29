@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第II編 パラメータシート — PostgreSQL 18</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="doc">
+
+<nav class="nav">
+  <a href="index.html">表紙・構成</a>
+  <a href="00_beginner_guide.html">第0編 初心者向け解説</a>
+  <a href="01_technical_spec.html">第I編 技術仕様書</a>
+  <a href="02_parameter_sheet.html" class="current">第II編 パラメータシート</a>
+  <a href="03_source_list.html">別冊 出典一覧表</a>
+</nav>
+
+<div class="docmeta">
+  <p class="kicker">DOCUMENT II / PARAMETER SHEET</p>
+  <h1>PostgreSQL 18<br>パラメータシート</h1>
+  <table>
+    <tr><th>文書番号</th><td>PG-PARAM-2026-01（v1.0）</td></tr>
+    <tr><th>作成日</th><td>2026-09-19</td></tr>
+    <tr><th>対象</th><td>PostgreSQL 18.6（2026-08-13 リリース）。18 での新規・変更項目と、19 Beta で予告されている変更を併記する</td></tr>
+    <tr><th>収録件数</th><td>22 区分・<span id="total"></span> 行</td></tr>
+    <tr><th>列の意味</th><td>ID／パラメータ・項目／既定値／設定可能範囲・上限・注記／単位／適用スコープ（変更に必要な操作、または適用単位）／出典（別冊の出典 ID）</td></tr>
+    <tr><th>適用スコープ</th><td><strong>再起動</strong>＝サーバー再起動が必要　<strong>リロード</strong>＝<code>pg_reload_conf()</code>／SIGHUP で反映　<strong>セッション</strong>＝<code>SET</code> で変更可　<strong>スーパーユーザー</strong>＝スーパーユーザーまたは SET 権限保持者のみ変更可　<strong>テーブル／列／インデックス／ロール／データベース／クラスタ</strong>＝適用単位</td></tr>
+    <tr><th>凡例</th><td><span class="tag">18 新</span> PostgreSQL 18 で追加　<span class="tag">18 変更</span> 18 で既定・仕様が変更　<span class="tag">19 予定</span> 19 Beta での変更予定　<span class="tag dt">要注意</span><span class="tag dt">要対応</span> 運用上の注意点　<span class="tag na">非対応</span> 提供されない機能　<span class="tag ok">既定で有効</span>　<span class="tag ms">SQL Server</span> SQL Server 側の値　「—」該当なし</td></tr>
+  </table>
+</div>
+
+<div class="filter">
+  <input id="q" type="search" placeholder="キーワード検索（例：autovacuum、既定、TOAST、レプリケーション、SQL Server、18 新）">
+  <select id="grp">
+    <option value="">すべての区分</option>
+    <option value="VER">VER｜バージョン・サポートポリシー</option>
+    <option value="INI">INI｜クラスタ初期化（initdb）</option>
+    <option value="CON">CON｜接続・認証</option>
+    <option value="SSL">SSL｜TLS／SSL</option>
+    <option value="MEM">MEM｜メモリ・リソース</option>
+    <option value="IOX">IOX｜非同期 I/O・I/O 制御</option>
+    <option value="BGW">BGW｜バックグラウンド処理・パラレル</option>
+    <option value="WAL">WAL｜WAL・チェックポイント</option>
+    <option value="ARC">ARC｜アーカイブ・リカバリ・PITR</option>
+    <option value="REP">REP｜レプリケーション</option>
+    <option value="VAC">VAC｜VACUUM・autovacuum・凍結</option>
+    <option value="PLN">PLN｜プランナ・コスト・JIT</option>
+    <option value="LCK">LCK｜ロック・タイムアウト</option>
+    <option value="LOG">LOG｜ログ出力</option>
+    <option value="STA">STA｜統計収集・監視</option>
+    <option value="CLI">CLI｜クライアント接続既定値</option>
+    <option value="CMP">CMP｜互換性・エラー処理</option>
+    <option value="TBL">TBL｜テーブル／インデックス格納パラメータ</option>
+    <option value="TYP">TYP｜データ型の諸元</option>
+    <option value="LIM">LIM｜上限値・制約</option>
+    <option value="EXT">EXT｜拡張モジュール・運用ツール</option>
+    <option value="MSC">MSC｜SQL Server との既定値・仕様の差分</option>
+  </select>
+  <span class="count" id="count"></span>
+</div>
+
+<div class="tbl-wrap">
+<table class="tbl" id="ps">
+<thead>
+<tr>
+  <th style="width:74px">ID</th>
+  <th style="width:20%">パラメータ・項目</th>
+  <th style="width:15%">既定値</th>
+  <th>設定可能範囲・上限・注記</th>
+  <th style="width:76px">単位</th>
+  <th style="width:110px">適用スコープ</th>
+  <th style="width:80px">出典</th>
+</tr>
+</thead>
+<tbody>
+<tr class="grp"><td colspan="7">VER｜バージョン・サポートポリシー</td></tr>
+<tr><td class="id">VER-001</td><td>メジャーバージョンのサポート期間</td><td>5 年</td><td>初回リリースから 5 年。延長サポートの仕組みは無い</td><td>年</td><td>クラスタ</td><td class="src">S-02</td></tr>
+<tr><td class="id">VER-002</td><td>マイナーリリースの間隔</td><td>3 か月に 1 回以上</td><td>重大なバグ・セキュリティ修正はスケジュール外でもリリース</td><td>—</td><td>クラスタ</td><td class="src">S-02</td></tr>
+<tr><td class="id">VER-003</td><td>PostgreSQL 18 の初回リリース／EOL</td><td>2025-09-25 ／ <strong>2030-11-14</strong></td><td>現行安定版</td><td>日付</td><td>クラスタ</td><td class="src">S-02</td></tr>
+<tr><td class="id">VER-004</td><td>PostgreSQL 18 の最新マイナー</td><td><strong>18.6</strong>（2026-08-13）</td><td><strong>18.5 はリグレッションのため欠番</strong></td><td>—</td><td>クラスタ</td><td class="src">S-04／S-07</td></tr>
+<tr><td class="id">VER-005</td><td>PostgreSQL 17 の初回リリース／EOL</td><td>2024-09-26 ／ 2029-11-08</td><td>最新マイナー 17.11</td><td>日付</td><td>クラスタ</td><td class="src">S-02</td></tr>
+<tr><td class="id">VER-006</td><td>PostgreSQL 16 の初回リリース／EOL</td><td>2023-09-14 ／ 2028-11-09</td><td>最新マイナー 16.15</td><td>日付</td><td>クラスタ</td><td class="src">S-02</td></tr>
+<tr><td class="id">VER-007</td><td>PostgreSQL 15 の初回リリース／EOL</td><td>2022-10-13 ／ 2027-11-11</td><td>最新マイナー 15.19</td><td>日付</td><td>クラスタ</td><td class="src">S-02</td></tr>
+<tr><td class="id">VER-008</td><td>PostgreSQL 14 の初回リリース／EOL</td><td>2021-09-30 ／ <strong>2026-11-12</strong></td><td><span class="tag dt">要対応</span> 最新マイナー 14.24。本書作成時点の約 2 か月後に EOL</td><td>日付</td><td>クラスタ</td><td class="src">S-02／S-07</td></tr>
+<tr><td class="id">VER-009</td><td>PostgreSQL 13 の EOL</td><td>2025-11-13（終了済）</td><td>最終マイナー 13.23</td><td>日付</td><td>クラスタ</td><td class="src">S-02</td></tr>
+<tr><td class="id">VER-010</td><td>PostgreSQL 12 の EOL</td><td>2024-11-21（終了済）</td><td>最終マイナー 12.22</td><td>日付</td><td>クラスタ</td><td class="src">S-02</td></tr>
+<tr><td class="id">VER-011</td><td>PostgreSQL 19 の状態</td><td>Beta 3（2026-08-13）</td><td>GA は 2026 年 9〜10 月予定。<strong>本番利用不可</strong></td><td>—</td><td>クラスタ</td><td class="src">S-06／S-07</td></tr>
+<tr><td class="id">VER-012</td><td>18.6 で修正された CVE 件数</td><td>28 件</td><td>CVE-2026-6464（CVSS 8.1）、CVE-2026-14664／14669／14670／14671（同 8.8）、CVE-2026-15741、CVE-2026-18408 ほか</td><td>件</td><td>クラスタ</td><td class="src">S-04／S-07</td></tr>
+<tr><td class="id">VER-013</td><td>マイナーアップグレードの手順</td><td>dump/restore 不要</td><td>サーバー停止→バイナリ入替→再起動。<strong>ただし 18.6 のように追加作業が要る版がある</strong></td><td>—</td><td>クラスタ</td><td class="src">S-02／S-04</td></tr>
+<tr><td class="id">VER-014</td><td>メジャーアップグレードの手段</td><td>pg_dumpall ／ pg_upgrade ／ 論理レプリケーション</td><td>中間バージョンは飛ばせるが、飛ばした全版のリリースノートを確認する必要がある</td><td>—</td><td>クラスタ</td><td class="src">S-02</td></tr>
+<tr><td class="id">VER-015</td><td>ライセンス</td><td>PostgreSQL License</td><td>BSD／MIT に類する寛容なオープンソースライセンス。エディション区分・機能別課金なし</td><td>—</td><td>—</td><td class="src">S-09</td></tr>
+<tr><td class="id">VER-016</td><td>著作権表記</td><td>1996-2026 PGDG ／ 1994 UC Regents</td><td>—</td><td>—</td><td>—</td><td class="src">S-09</td></tr>
+<tr class="grp"><td colspan="7">INI｜クラスタ初期化（initdb）</td></tr>
+<tr><td class="id">INI-001</td><td>initdb -D / --pgdata</td><td>—（必須）</td><td>環境変数 PGDATA でも指定可</td><td>パス</td><td>クラスタ</td><td class="src">S-56</td></tr>
+<tr><td class="id">INI-002</td><td>initdb -E / --encoding</td><td>ロケールから導出</td><td>--no-locale 時は ICU なら UTF8、libc なら SQL_ASCII</td><td>—</td><td>データベース</td><td class="src">S-56</td></tr>
+<tr><td class="id">INI-003</td><td>initdb --locale</td><td>initdb 実行環境から継承</td><td>—</td><td>—</td><td>クラスタ</td><td class="src">S-56</td></tr>
+<tr><td class="id">INI-004</td><td>initdb --locale-provider</td><td><strong>libc</strong></td><td>builtin ／ libc（既定）／ icu</td><td>—</td><td>クラスタ</td><td class="src">S-56／S-41</td></tr>
+<tr><td class="id">INI-005</td><td>initdb --data-checksums</td><td><span class="tag ok">既定で有効</span><span class="tag">18 新</span></td><td>17 以前は既定無効。<strong>無効化は --no-data-checksums</strong></td><td>—</td><td>クラスタ</td><td class="src">S-03／S-56</td></tr>
+<tr><td class="id">INI-006</td><td>initdb --wal-segsize</td><td>16</td><td>1〜1024 MB の 2 のべき乗。<span class="tag dt">変更不可</span> 初期化後に変更できない</td><td>MB</td><td>クラスタ</td><td class="src">S-56</td></tr>
+<tr><td class="id">INI-007</td><td>initdb -U / --username</td><td>実行 OS ユーザー名</td><td>ブートストラップスーパーユーザー名。慣習は postgres</td><td>—</td><td>クラスタ</td><td class="src">S-56</td></tr>
+<tr><td class="id">INI-008</td><td>initdb --pwfile</td><td>—</td><td>ファイルの 1 行目をブートストラップスーパーユーザーのパスワードとして読む</td><td>パス</td><td>クラスタ</td><td class="src">S-56</td></tr>
+<tr><td class="id">INI-009</td><td>ページサイズ（BLCKSZ）</td><td>8</td><td><span class="tag dt">変更不可</span> サーバーのコンパイル時にのみ変更可能。1 インストール内で複数サイズの混在不可</td><td>kB</td><td>クラスタ</td><td class="src">S-24</td></tr>
+<tr><td class="id">INI-010</td><td>リレーションファイルの分割単位</td><td>1</td><td>1 GB を超えると .1、.2 と分割される</td><td>GB</td><td>クラスタ</td><td class="src">S-01</td></tr>
+<tr><td class="id">INI-011</td><td>pg_upgrade のチェックサム設定一致要件</td><td>必須</td><td><span class="tag dt">要対応</span> 旧クラスタが無効なら新クラスタも --no-data-checksums で作る必要がある</td><td>—</td><td>クラスタ</td><td class="src">S-03</td></tr>
+<tr class="grp"><td colspan="7">CON｜接続・認証</td></tr>
+<tr><td class="id">CON-001</td><td>listen_addresses</td><td>localhost</td><td>カンマ区切りのホスト名／IP、<code>*</code>、0.0.0.0、::、空文字</td><td>—</td><td>再起動</td><td class="src">S-12</td></tr>
+<tr><td class="id">CON-002</td><td>port</td><td>5432</td><td>有効なポート番号</td><td>—</td><td>再起動</td><td class="src">S-12</td></tr>
+<tr><td class="id">CON-003</td><td>max_connections</td><td><strong>100</strong></td><td>整数。<strong>プロセスモデルのため大きくしすぎない</strong></td><td>接続</td><td>再起動</td><td class="src">S-12</td></tr>
+<tr><td class="id">CON-004</td><td>reserved_connections</td><td>0</td><td>max_connections − superuser_reserved_connections 未満</td><td>接続</td><td>再起動</td><td class="src">S-12</td></tr>
+<tr><td class="id">CON-005</td><td>superuser_reserved_connections</td><td>3</td><td>max_connections − reserved_connections 未満</td><td>接続</td><td>再起動</td><td class="src">S-12</td></tr>
+<tr><td class="id">CON-006</td><td>unix_socket_directories</td><td>/tmp（Unix）／空（Windows）</td><td>カンマ区切りのディレクトリ。<code>@</code> 接頭辞で抽象名前空間</td><td>パス</td><td>再起動</td><td class="src">S-12</td></tr>
+<tr><td class="id">CON-007</td><td>unix_socket_group</td><td>空文字</td><td>グループ名</td><td>—</td><td>再起動</td><td class="src">S-12</td></tr>
+<tr><td class="id">CON-008</td><td>unix_socket_permissions</td><td>0777</td><td>8 進数のモード（0770、0700 など）</td><td>—</td><td>再起動</td><td class="src">S-12</td></tr>
+<tr><td class="id">CON-009</td><td>bonjour</td><td>off</td><td>on ／ off</td><td>—</td><td>再起動</td><td class="src">S-12</td></tr>
+<tr><td class="id">CON-010</td><td>bonjour_name</td><td>空文字</td><td>サービス名</td><td>—</td><td>再起動</td><td class="src">S-12</td></tr>
+<tr><td class="id">CON-011</td><td>tcp_keepalives_idle</td><td>0（OS 既定）</td><td>整数。Unix ドメインソケット接続では無視される</td><td>秒</td><td>リロード</td><td class="src">S-12</td></tr>
+<tr><td class="id">CON-012</td><td>tcp_keepalives_interval</td><td>0（OS 既定）</td><td>整数</td><td>秒</td><td>リロード</td><td class="src">S-12</td></tr>
+<tr><td class="id">CON-013</td><td>tcp_keepalives_count</td><td>0（OS 既定）</td><td>整数</td><td>回</td><td>リロード</td><td class="src">S-12</td></tr>
+<tr><td class="id">CON-014</td><td>tcp_user_timeout</td><td>0（OS 既定）</td><td>整数</td><td>ms</td><td>リロード</td><td class="src">S-12</td></tr>
+<tr><td class="id">CON-015</td><td>client_connection_check_interval</td><td>0（無効）</td><td>整数</td><td>ms</td><td>リロード</td><td class="src">S-12</td></tr>
+<tr><td class="id">CON-016</td><td>authentication_timeout</td><td>1min</td><td>整数</td><td>秒</td><td>リロード</td><td class="src">S-12</td></tr>
+<tr><td class="id">CON-017</td><td>password_encryption</td><td><strong>scram-sha-256</strong></td><td>scram-sha-256 ／ md5。<strong>md5 は 18 で非推奨</strong></td><td>—</td><td>リロード</td><td class="src">S-12／S-03</td></tr>
+<tr><td class="id">CON-018</td><td>scram_iterations</td><td>4096</td><td>正の整数</td><td>回</td><td>リロード</td><td class="src">S-12</td></tr>
+<tr><td class="id">CON-019</td><td>md5_password_warnings</td><td>on</td><td>on ／ off。MD5 パスワード設定時の非推奨警告を制御</td><td>—</td><td>リロード</td><td class="src">S-12／S-03</td></tr>
+<tr><td class="id">CON-020</td><td>krb_server_keyfile</td><td>FILE:/usr/local/pgsql/etc/krb5.keytab</td><td>ファイルパスまたは空文字</td><td>パス</td><td>リロード</td><td class="src">S-12</td></tr>
+<tr><td class="id">CON-021</td><td>krb_caseins_users</td><td>off</td><td>on ／ off</td><td>—</td><td>リロード</td><td class="src">S-12</td></tr>
+<tr><td class="id">CON-022</td><td>gss_accept_delegation</td><td>off</td><td>on ／ off</td><td>—</td><td>リロード</td><td class="src">S-12</td></tr>
+<tr><td class="id">CON-023</td><td>oauth_validator_libraries</td><td>空文字</td><td><span class="tag">18 新</span> OAuth 検証ライブラリ名。<strong>oauth 認証方式の利用に必須</strong></td><td>—</td><td>リロード</td><td class="src">S-12／S-03</td></tr>
+<tr><td class="id">CON-024</td><td>pg_hba.conf の評価規則</td><td>上から順に最初の一致のみ</td><td><span class="tag dt">要注意</span> <strong>フォールスルーしない</strong>。一致行の認証に失敗しても後続行は評価されず接続拒否</td><td>—</td><td>クラスタ</td><td class="src">S-33</td></tr>
+<tr><td class="id">CON-025</td><td>pg_hba.conf の接続種別</td><td>local／host／hostssl／hostnossl／hostgssenc／hostnogssenc</td><td>6 種</td><td>—</td><td>クラスタ</td><td class="src">S-33</td></tr>
+<tr><td class="id">CON-026</td><td>pg_hba.conf の認証方式</td><td>trust／reject／scram-sha-256／md5／password／gss／sspi／ident／peer／ldap／radius／cert／pam／bsd／oauth</td><td><strong>oauth は 18 新。radius は 19 で削除予定</strong></td><td>—</td><td>クラスタ</td><td class="src">S-32／S-33／S-08</td></tr>
+<tr><td class="id">CON-027</td><td>pg_hba.conf の DATABASE 欄キーワード</td><td>all／sameuser／samerole／replication／+ロール／/正規表現／@ファイル</td><td><strong>replication は物理レプリケーション接続のみに一致し、論理は含まない</strong></td><td>—</td><td>クラスタ</td><td class="src">S-33</td></tr>
+<tr><td class="id">CON-028</td><td>pg_hba.conf の ADDRESS 欄キーワード</td><td>all／samehost／samenet／CIDR／ホスト名／.domain</td><td><strong>IPv4 の記述は IPv4 接続にのみ一致する</strong></td><td>—</td><td>クラスタ</td><td class="src">S-33</td></tr>
+<tr><td class="id">CON-029</td><td>pg_hba.conf の再読み込み</td><td>サーバー起動時と SIGHUP 受信時</td><td>pg_ctl reload／pg_reload_conf()／kill -HUP</td><td>—</td><td>リロード</td><td class="src">S-33</td></tr>
+<tr><td class="id">CON-030</td><td>pg_hba.conf の検証ビュー</td><td>pg_hba_file_rules</td><td>error 列が NULL でない行が構文エラー</td><td>—</td><td>—</td><td class="src">S-33</td></tr>
+<tr><td class="id">CON-031</td><td>hostssl の clientcert オプション</td><td>—</td><td>verify-ca ／ verify-full（CN とユーザー名の一致も検証）</td><td>—</td><td>クラスタ</td><td class="src">S-33</td></tr>
+<tr><td class="id">CON-032</td><td>hostssl の clientname オプション</td><td>CN</td><td>CN ／ DN</td><td>—</td><td>クラスタ</td><td class="src">S-33</td></tr>
+<tr class="grp"><td colspan="7">SSL｜TLS／SSL</td></tr>
+<tr><td class="id">SSL-001</td><td>ssl</td><td><strong>off</strong></td><td>on ／ off</td><td>—</td><td>リロード</td><td class="src">S-12</td></tr>
+<tr><td class="id">SSL-002</td><td>ssl_cert_file</td><td>server.crt</td><td>データディレクトリからの相対パス</td><td>パス</td><td>リロード</td><td class="src">S-12</td></tr>
+<tr><td class="id">SSL-003</td><td>ssl_key_file</td><td>server.key</td><td>同上</td><td>パス</td><td>リロード</td><td class="src">S-12</td></tr>
+<tr><td class="id">SSL-004</td><td>ssl_ca_file</td><td>空文字</td><td>クライアント証明書検証用 CA</td><td>パス</td><td>リロード</td><td class="src">S-12</td></tr>
+<tr><td class="id">SSL-005</td><td>ssl_crl_file</td><td>空文字</td><td>失効リスト</td><td>パス</td><td>リロード</td><td class="src">S-12</td></tr>
+<tr><td class="id">SSL-006</td><td>ssl_crl_dir</td><td>空文字</td><td>失効リストのディレクトリ</td><td>パス</td><td>リロード</td><td class="src">S-12</td></tr>
+<tr><td class="id">SSL-007</td><td>ssl_ciphers</td><td>HIGH:MEDIUM:+3DES:!aNULL</td><td>コロン区切りの暗号スイート（TLS 1.2 以前）</td><td>—</td><td>リロード</td><td class="src">S-12</td></tr>
+<tr><td class="id">SSL-008</td><td>ssl_tls13_ciphers</td><td>OpenSSL の既定</td><td>TLS 1.3 用の暗号スイート</td><td>—</td><td>リロード</td><td class="src">S-12</td></tr>
+<tr><td class="id">SSL-009</td><td>ssl_prefer_server_ciphers</td><td>on</td><td>on ／ off</td><td>—</td><td>リロード</td><td class="src">S-12</td></tr>
+<tr><td class="id">SSL-010</td><td>ssl_groups</td><td>X25519:prime256v1</td><td>prime256v1／secp384r1／secp521r1 など</td><td>—</td><td>リロード</td><td class="src">S-12</td></tr>
+<tr><td class="id">SSL-011</td><td>ssl_min_protocol_version</td><td><strong>TLSv1.2</strong></td><td>TLSv1／TLSv1.1／TLSv1.2／TLSv1.3</td><td>—</td><td>リロード</td><td class="src">S-12</td></tr>
+<tr><td class="id">SSL-012</td><td>ssl_max_protocol_version</td><td>空文字（制限なし）</td><td>TLSv1〜TLSv1.3 または空</td><td>—</td><td>リロード</td><td class="src">S-12</td></tr>
+<tr><td class="id">SSL-013</td><td>ssl_dh_params_file</td><td>空文字</td><td>DH パラメータファイル</td><td>パス</td><td>リロード</td><td class="src">S-12</td></tr>
+<tr><td class="id">SSL-014</td><td>ssl_passphrase_command</td><td>空文字</td><td>秘密鍵のパスフレーズを取得する外部コマンド</td><td>—</td><td>リロード</td><td class="src">S-12</td></tr>
+<tr><td class="id">SSL-015</td><td>ssl_passphrase_command_supports_reload</td><td>off</td><td>on ／ off</td><td>—</td><td>リロード</td><td class="src">S-12</td></tr>
+<tr class="grp"><td colspan="7">MEM｜メモリ・リソース</td></tr>
+<tr><td class="id">MEM-001</td><td>shared_buffers</td><td><strong>128MB</strong></td><td>128kB 以上。一般的な出発点は物理メモリの 25% 程度（公式の推奨値ではない）</td><td>バイト</td><td>再起動</td><td class="src">S-11</td></tr>
+<tr><td class="id">MEM-002</td><td>huge_pages</td><td>try</td><td>try（既定）／ on ／ off</td><td>—</td><td>再起動</td><td class="src">S-11</td></tr>
+<tr><td class="id">MEM-003</td><td>huge_page_size</td><td>0（システム既定）</td><td>0 またはシステムが対応するサイズ（2MB、1GB 等）</td><td>バイト</td><td>再起動</td><td class="src">S-11</td></tr>
+<tr><td class="id">MEM-004</td><td>temp_buffers</td><td>8MB</td><td>ブロック単位（既定 8kB／ブロック）。一時テーブル用</td><td>バイト</td><td>セッション</td><td class="src">S-11</td></tr>
+<tr><td class="id">MEM-005</td><td>max_prepared_transactions</td><td><strong>0</strong></td><td>0 以上。<strong>0 のままだと 2 相コミットが使えない</strong></td><td>件</td><td>再起動</td><td class="src">S-11</td></tr>
+<tr><td class="id">MEM-006</td><td>work_mem</td><td><strong>4MB</strong></td><td>キロバイト。<span class="tag dt">要注意</span> <strong>接続ごとではなく演算ごとに確保される</strong></td><td>バイト</td><td>セッション</td><td class="src">S-11</td></tr>
+<tr><td class="id">MEM-007</td><td>hash_mem_multiplier</td><td>2.0</td><td>浮動小数点。ハッシュ系演算は work_mem × この値まで使える</td><td>倍</td><td>セッション</td><td class="src">S-11</td></tr>
+<tr><td class="id">MEM-008</td><td>maintenance_work_mem</td><td>64MB</td><td>キロバイト。VACUUM／CREATE INDEX／ADD FOREIGN KEY で使用</td><td>バイト</td><td>セッション</td><td class="src">S-11</td></tr>
+<tr><td class="id">MEM-009</td><td>autovacuum_work_mem</td><td>-1</td><td>-1 なら maintenance_work_mem を使用</td><td>バイト</td><td>リロード</td><td class="src">S-11</td></tr>
+<tr><td class="id">MEM-010</td><td>vacuum_buffer_usage_limit</td><td>2MB</td><td>0（無制限）または 128kB〜16GB</td><td>バイト</td><td>セッション</td><td class="src">S-11</td></tr>
+<tr><td class="id">MEM-011</td><td>logical_decoding_work_mem</td><td>64MB</td><td>キロバイト</td><td>バイト</td><td>セッション</td><td class="src">S-11</td></tr>
+<tr><td class="id">MEM-012</td><td>commit_timestamp_buffers</td><td>0（自動）</td><td>0 なら shared_buffers/512（上限 1024 ブロック、下限 16）</td><td>ブロック</td><td>再起動</td><td class="src">S-11</td></tr>
+<tr><td class="id">MEM-013</td><td>multixact_member_buffers</td><td>32</td><td>ブロック</td><td>ブロック</td><td>再起動</td><td class="src">S-11</td></tr>
+<tr><td class="id">MEM-014</td><td>multixact_offset_buffers</td><td>16</td><td>ブロック</td><td>ブロック</td><td>再起動</td><td class="src">S-11</td></tr>
+<tr><td class="id">MEM-015</td><td>notify_buffers</td><td>16</td><td>ブロック</td><td>ブロック</td><td>再起動</td><td class="src">S-11</td></tr>
+<tr><td class="id">MEM-016</td><td>serializable_buffers</td><td>32</td><td>ブロック</td><td>ブロック</td><td>再起動</td><td class="src">S-11</td></tr>
+<tr><td class="id">MEM-017</td><td>subtransaction_buffers</td><td>0（自動）</td><td>0 なら shared_buffers/512（上限 1024 ブロック、下限 16）</td><td>ブロック</td><td>再起動</td><td class="src">S-11</td></tr>
+<tr><td class="id">MEM-018</td><td>transaction_buffers</td><td>0（自動）</td><td>同上</td><td>ブロック</td><td>再起動</td><td class="src">S-11</td></tr>
+<tr><td class="id">MEM-019</td><td>max_stack_depth</td><td>2MB</td><td>キロバイト。OS のスタック上限より小さくする</td><td>バイト</td><td>スーパーユーザー</td><td class="src">S-11</td></tr>
+<tr><td class="id">MEM-020</td><td>shared_memory_type</td><td>mmap（プラットフォーム依存）</td><td>mmap ／ sysv ／ windows</td><td>—</td><td>再起動</td><td class="src">S-11</td></tr>
+<tr><td class="id">MEM-021</td><td>dynamic_shared_memory_type</td><td>posix（プラットフォーム依存）</td><td>posix ／ sysv ／ windows ／ mmap</td><td>—</td><td>再起動</td><td class="src">S-11</td></tr>
+<tr><td class="id">MEM-022</td><td>min_dynamic_shared_memory</td><td>0</td><td>バイト</td><td>バイト</td><td>再起動</td><td class="src">S-11</td></tr>
+<tr><td class="id">MEM-023</td><td>temp_file_limit</td><td>-1（無制限）</td><td>キロバイトまたは -1</td><td>バイト</td><td>スーパーユーザー</td><td class="src">S-11</td></tr>
+<tr><td class="id">MEM-024</td><td>max_files_per_process</td><td>1000</td><td>整数</td><td>個</td><td>再起動</td><td class="src">S-11</td></tr>
+<tr><td class="id">MEM-025</td><td>max_notify_queue_pages</td><td>1048576</td><td>ページ</td><td>ページ</td><td>再起動</td><td class="src">S-11</td></tr>
+<tr><td class="id">MEM-026</td><td>file_copy_method</td><td>COPY</td><td><span class="tag">18 新</span> COPY ／ CLONE</td><td>—</td><td>セッション</td><td class="src">S-11</td></tr>
+<tr><td class="id">MEM-027</td><td>wal_buffers</td><td>-1（自動）</td><td>自動時は shared_buffers の約 1/32（下限 64kB、上限 WAL セグメント 1 個分）。32kB〜</td><td>バイト</td><td>再起動</td><td class="src">S-13</td></tr>
+<tr class="grp"><td colspan="7">IOX｜非同期 I/O・I/O 制御</td></tr>
+<tr><td class="id">IOX-001</td><td>io_method</td><td><strong>worker</strong><span class="tag">18 新</span></td><td>worker（既定）／ io_uring ／ sync</td><td>—</td><td>再起動</td><td class="src">S-11／S-05</td></tr>
+<tr><td class="id">IOX-002</td><td>io_workers</td><td>3</td><td><span class="tag">18 新</span> io_method=worker 時の I/O ワーカープロセス数</td><td>プロセス</td><td>リロード</td><td class="src">S-11</td></tr>
+<tr><td class="id">IOX-003</td><td>io_max_concurrency</td><td>-1（自動）</td><td><span class="tag">18 新</span> 自動時は shared_buffers と最大プロセス数（max_connections、autovacuum_worker_slots、max_worker_processes、max_wal_senders）から決まり、<strong>上限 64</strong></td><td>個</td><td>再起動</td><td class="src">S-11</td></tr>
+<tr><td class="id">IOX-004</td><td>io_combine_limit</td><td>128kB</td><td><span class="tag">18 新</span> ブロック単位。Unix で約 1MB、Windows で 128kB まで</td><td>バイト</td><td>セッション</td><td class="src">S-11</td></tr>
+<tr><td class="id">IOX-005</td><td>io_max_combine_limit</td><td>128kB</td><td><span class="tag">18 新</span> 同上</td><td>バイト</td><td>再起動</td><td class="src">S-11</td></tr>
+<tr><td class="id">IOX-006</td><td>effective_io_concurrency</td><td><strong>16</strong></td><td>0〜1000。<strong>17 以前の既定 1 から変更された</strong></td><td>個</td><td>セッション</td><td class="src">S-11</td></tr>
+<tr><td class="id">IOX-007</td><td>maintenance_io_concurrency</td><td>16</td><td>整数</td><td>個</td><td>セッション</td><td class="src">S-11</td></tr>
+<tr><td class="id">IOX-008</td><td>backend_flush_after</td><td>0</td><td>0〜2MB（ブロック単位）</td><td>バイト</td><td>セッション</td><td class="src">S-11</td></tr>
+<tr><td class="id">IOX-009</td><td>bgwriter_flush_after</td><td>512kB（Linux）／0（その他）</td><td>0〜2MB</td><td>バイト</td><td>リロード</td><td class="src">S-11</td></tr>
+<tr><td class="id">IOX-010</td><td>checkpoint_flush_after</td><td>256kB（Linux）／0（その他）</td><td>0〜2MB</td><td>バイト</td><td>リロード</td><td class="src">S-13</td></tr>
+<tr><td class="id">IOX-011</td><td>wal_writer_flush_after</td><td>1MB</td><td>ブロック単位。0 以上</td><td>バイト</td><td>リロード</td><td class="src">S-13</td></tr>
+<tr><td class="id">IOX-012</td><td>AIO の対象操作</td><td>シーケンシャルスキャン、ビットマップヒープスキャン、VACUUM ほか</td><td><span class="tag">18 新</span> 公式アナウンスでストレージ読み取り最大 3 倍の改善</td><td>—</td><td>クラスタ</td><td class="src">S-05</td></tr>
+<tr class="grp"><td colspan="7">BGW｜バックグラウンド処理・パラレル</td></tr>
+<tr><td class="id">BGW-001</td><td>bgwriter_delay</td><td>200ms</td><td>1〜10000</td><td>ms</td><td>リロード</td><td class="src">S-11</td></tr>
+<tr><td class="id">BGW-002</td><td>bgwriter_lru_maxpages</td><td>100</td><td>0 で無効</td><td>バッファ</td><td>リロード</td><td class="src">S-11</td></tr>
+<tr><td class="id">BGW-003</td><td>bgwriter_lru_multiplier</td><td>2.0</td><td>浮動小数点</td><td>倍</td><td>リロード</td><td class="src">S-11</td></tr>
+<tr><td class="id">BGW-004</td><td>max_worker_processes</td><td>8</td><td>整数。バックグラウンドワーカーの総数上限</td><td>プロセス</td><td>再起動</td><td class="src">S-11</td></tr>
+<tr><td class="id">BGW-005</td><td>max_parallel_workers</td><td>8</td><td>整数。パラレルクエリ用ワーカーの総数</td><td>プロセス</td><td>セッション</td><td class="src">S-11</td></tr>
+<tr><td class="id">BGW-006</td><td>max_parallel_workers_per_gather</td><td><strong>2</strong></td><td>0 以上。<strong>SQL Server の MAXDOP に近い</strong></td><td>プロセス</td><td>セッション</td><td class="src">S-11</td></tr>
+<tr><td class="id">BGW-007</td><td>max_parallel_maintenance_workers</td><td>2</td><td>0 以上。CREATE INDEX、VACUUM 等</td><td>プロセス</td><td>セッション</td><td class="src">S-11</td></tr>
+<tr><td class="id">BGW-008</td><td>parallel_leader_participation</td><td>on</td><td>on ／ off</td><td>—</td><td>セッション</td><td class="src">S-11</td></tr>
+<tr><td class="id">BGW-009</td><td>min_parallel_table_scan_size</td><td>8MB</td><td>ブロック単位または単位付き</td><td>バイト</td><td>セッション</td><td class="src">S-15</td></tr>
+<tr><td class="id">BGW-010</td><td>min_parallel_index_scan_size</td><td>512kB</td><td>同上</td><td>バイト</td><td>セッション</td><td class="src">S-15</td></tr>
+<tr><td class="id">BGW-011</td><td>parallel_setup_cost</td><td>1000</td><td>正の浮動小数点</td><td>コスト</td><td>セッション</td><td class="src">S-15</td></tr>
+<tr><td class="id">BGW-012</td><td>parallel_tuple_cost</td><td>0.1</td><td>正の浮動小数点</td><td>コスト</td><td>セッション</td><td class="src">S-15</td></tr>
+<tr><td class="id">BGW-013</td><td>並列計画が生成されない条件</td><td>4 条件</td><td>①データ書き込み・行ロックを伴う ②実行中に中断されうる（DECLARE CURSOR、PL/pgSQL の FOR ループ）③PARALLEL UNSAFE 関数の使用（<strong>ユーザー定義関数は既定で UNSAFE</strong>）④並列クエリの内側</td><td>—</td><td>—</td><td class="src">S-47</td></tr>
+<tr><td class="id">BGW-014</td><td>並列実行されない条件</td><td>3 条件</td><td>①max_worker_processes 超過 ②max_parallel_workers 超過 ③拡張問い合わせプロトコルでフェッチ数を 0 以外に指定した Execute</td><td>—</td><td>—</td><td class="src">S-47</td></tr>
+<tr class="grp"><td colspan="7">WAL｜WAL・チェックポイント</td></tr>
+<tr><td class="id">WAL-001</td><td>wal_level</td><td><strong>replica</strong></td><td>minimal ／ replica（既定）／ logical</td><td>—</td><td>再起動</td><td class="src">S-13</td></tr>
+<tr><td class="id">WAL-002</td><td>fsync</td><td>on</td><td>on ／ off。<span class="tag na">off は非推奨</span></td><td>—</td><td>リロード</td><td class="src">S-13</td></tr>
+<tr><td class="id">WAL-003</td><td>synchronous_commit</td><td><strong>on</strong></td><td>off ／ local ／ remote_write ／ on（既定）／ remote_apply</td><td>—</td><td>セッション</td><td class="src">S-13</td></tr>
+<tr><td class="id">WAL-004</td><td>wal_sync_method</td><td>プラットフォーム依存</td><td>open_datasync ／ fdatasync ／ fsync ／ fsync_writethrough ／ open_sync</td><td>—</td><td>リロード</td><td class="src">S-13</td></tr>
+<tr><td class="id">WAL-005</td><td>full_page_writes</td><td><strong>on</strong></td><td>on ／ off。チェックポイント後の初回変更でページ全体を WAL に書く（部分書き込み対策）</td><td>—</td><td>リロード</td><td class="src">S-13</td></tr>
+<tr><td class="id">WAL-006</td><td>wal_log_hints</td><td>off</td><td>on ／ off。pg_rewind の利用に必要</td><td>—</td><td>再起動</td><td class="src">S-13</td></tr>
+<tr><td class="id">WAL-007</td><td>wal_compression</td><td>off</td><td>off ／ on（pglz）／ pglz ／ lz4 ／ zstd</td><td>—</td><td>セッション</td><td class="src">S-13</td></tr>
+<tr><td class="id">WAL-008</td><td>wal_init_zero</td><td>on</td><td>on ／ off</td><td>—</td><td>リロード</td><td class="src">S-13</td></tr>
+<tr><td class="id">WAL-009</td><td>wal_recycle</td><td>on</td><td>on ／ off</td><td>—</td><td>リロード</td><td class="src">S-13</td></tr>
+<tr><td class="id">WAL-010</td><td>wal_writer_delay</td><td>200ms</td><td>1〜10000</td><td>ms</td><td>リロード</td><td class="src">S-13</td></tr>
+<tr><td class="id">WAL-011</td><td>wal_skip_threshold</td><td>2MB</td><td>0 以上（キロバイト）。wal_level=minimal 時</td><td>バイト</td><td>リロード</td><td class="src">S-13</td></tr>
+<tr><td class="id">WAL-012</td><td>commit_delay</td><td>0</td><td>0〜100000</td><td>μs</td><td>セッション</td><td class="src">S-13</td></tr>
+<tr><td class="id">WAL-013</td><td>commit_siblings</td><td>5</td><td>1 以上</td><td>件</td><td>セッション</td><td class="src">S-13</td></tr>
+<tr><td class="id">WAL-014</td><td>checkpoint_timeout</td><td><strong>5min</strong></td><td>30 秒〜1 日</td><td>秒</td><td>リロード</td><td class="src">S-13</td></tr>
+<tr><td class="id">WAL-015</td><td>checkpoint_completion_target</td><td>0.9</td><td>0.0〜1.0。<strong>公式は 0.9（既定）より高くしないことを推奨</strong></td><td>割合</td><td>リロード</td><td class="src">S-13／S-49</td></tr>
+<tr><td class="id">WAL-016</td><td>checkpoint_warning</td><td>30s</td><td>0 以上。この間隔より近接したチェックポイントを警告</td><td>秒</td><td>リロード</td><td class="src">S-13</td></tr>
+<tr><td class="id">WAL-017</td><td>max_wal_size</td><td><strong>1GB</strong></td><td>2MB 以上</td><td>バイト</td><td>リロード</td><td class="src">S-13</td></tr>
+<tr><td class="id">WAL-018</td><td>min_wal_size</td><td>80MB</td><td>2MB 以上。アイドル時でも再利用用に常に確保される</td><td>バイト</td><td>リロード</td><td class="src">S-13</td></tr>
+<tr><td class="id">WAL-019</td><td>WAL セグメントサイズ</td><td>16MB</td><td>initdb --wal-segsize で 1〜1024MB の 2 のべき乗。<span class="tag dt">変更不可</span></td><td>バイト</td><td>クラスタ</td><td class="src">S-56</td></tr>
+<tr><td class="id">WAL-020</td><td>チェックポイントの契機</td><td>checkpoint_timeout 経過 または max_wal_size 超過の早い方</td><td>前回以降 WAL が書かれていなければスキップされる。CHECKPOINT コマンドで手動実行可</td><td>—</td><td>—</td><td class="src">S-49</td></tr>
+<tr><td class="id">WAL-021</td><td>wal_keep_size</td><td>0</td><td><strong>max_wal_size とは独立</strong>。直近この量＋1 ファイルが常に保持される</td><td>MB</td><td>リロード</td><td class="src">S-14／S-49</td></tr>
+<tr><td class="id">WAL-022</td><td>WAL ファイル保持の見積り</td><td>過去のチェックポイントサイクルの移動平均</td><td>max_wal_size 超過時は下回るまで削除</td><td>—</td><td>—</td><td class="src">S-49</td></tr>
+<tr><td class="id">WAL-023</td><td>summarize_wal</td><td>off</td><td>on ／ off。<strong>増分バックアップに必須</strong></td><td>—</td><td>リロード</td><td class="src">S-13</td></tr>
+<tr><td class="id">WAL-024</td><td>wal_summary_keep_time</td><td>10 日</td><td>0 以上（分）</td><td>分</td><td>リロード</td><td class="src">S-13</td></tr>
+<tr><td class="id">WAL-025</td><td>recovery_prefetch</td><td>try</td><td>off ／ on ／ try（既定）</td><td>—</td><td>リロード</td><td class="src">S-13</td></tr>
+<tr><td class="id">WAL-026</td><td>wal_decode_buffer_size</td><td>512kB</td><td>1 バイト以上</td><td>バイト</td><td>再起動</td><td class="src">S-13</td></tr>
+<tr><td class="id">WAL-027</td><td>data_sync_retry</td><td>off</td><td>on ／ off。off はフラッシュ失敗時に PANIC（クラッシュ）する</td><td>—</td><td>再起動</td><td class="src">S-22</td></tr>
+<tr><td class="id">WAL-028</td><td>recovery_init_sync_method</td><td>fsync</td><td>fsync ／ syncfs（Linux のみ、5.8 以降推奨）</td><td>—</td><td>再起動</td><td class="src">S-22</td></tr>
+<tr><td class="id">WAL-029</td><td>restart_after_crash</td><td>on</td><td>on ／ off。クラスタウェア統合時のみ off を検討</td><td>—</td><td>リロード</td><td class="src">S-22</td></tr>
+<tr><td class="id">WAL-030</td><td>exit_on_error</td><td>off</td><td>on ／ off。off では FATAL のみがセッションを終了させる</td><td>—</td><td>セッション</td><td class="src">S-22</td></tr>
+<tr class="grp"><td colspan="7">ARC｜アーカイブ・リカバリ・PITR</td></tr>
+<tr><td class="id">ARC-001</td><td>archive_mode</td><td><strong>off</strong></td><td>off ／ on ／ always（スタンバイのリカバリ中も実行）</td><td>—</td><td>再起動</td><td class="src">S-13</td></tr>
+<tr><td class="id">ARC-002</td><td>archive_command</td><td>空文字</td><td>シェルコマンド。<strong>失敗し続けると pg_wal が枯渇しサーバーが停止する</strong></td><td>—</td><td>リロード</td><td class="src">S-13</td></tr>
+<tr><td class="id">ARC-003</td><td>archive_library</td><td>空文字</td><td>共有ライブラリ（archive_command の代替）</td><td>—</td><td>リロード</td><td class="src">S-13</td></tr>
+<tr><td class="id">ARC-004</td><td>archive_timeout</td><td>0（無効）</td><td>0 以上。強制的に WAL セグメントを切り替える間隔</td><td>秒</td><td>リロード</td><td class="src">S-13</td></tr>
+<tr><td class="id">ARC-005</td><td>restore_command</td><td>未設定</td><td>アーカイブから WAL を取得するコマンド</td><td>—</td><td>リロード</td><td class="src">S-13</td></tr>
+<tr><td class="id">ARC-006</td><td>archive_cleanup_command</td><td>未設定</td><td>各リスタートポイントで実行</td><td>—</td><td>リロード</td><td class="src">S-13</td></tr>
+<tr><td class="id">ARC-007</td><td>recovery_end_command</td><td>未設定</td><td>リカバリ終了時に 1 回実行</td><td>—</td><td>リロード</td><td class="src">S-13</td></tr>
+<tr><td class="id">ARC-008</td><td>recovery_target</td><td>未設定</td><td><code>'immediate'</code> のみ指定可</td><td>—</td><td>再起動</td><td class="src">S-13</td></tr>
+<tr><td class="id">ARC-009</td><td>recovery_target_name</td><td>未設定</td><td>pg_create_restore_point() で作成した名前</td><td>—</td><td>再起動</td><td class="src">S-13</td></tr>
+<tr><td class="id">ARC-010</td><td>recovery_target_time</td><td>未設定</td><td>タイムゾーン付きタイムスタンプ</td><td>—</td><td>再起動</td><td class="src">S-13</td></tr>
+<tr><td class="id">ARC-011</td><td>recovery_target_xid</td><td>未設定</td><td>トランザクション ID</td><td>—</td><td>再起動</td><td class="src">S-13</td></tr>
+<tr><td class="id">ARC-012</td><td>recovery_target_lsn</td><td>未設定</td><td>pg_lsn 値</td><td>—</td><td>再起動</td><td class="src">S-13</td></tr>
+<tr><td class="id">ARC-013</td><td>recovery_target_inclusive</td><td>on</td><td>on ／ off（目標の直前で停止）</td><td>—</td><td>再起動</td><td class="src">S-13</td></tr>
+<tr><td class="id">ARC-014</td><td>recovery_target_timeline</td><td>latest</td><td>current ／ latest（既定）／ 数値のタイムライン ID</td><td>—</td><td>再起動</td><td class="src">S-13</td></tr>
+<tr><td class="id">ARC-015</td><td>recovery_target_action</td><td><strong>pause</strong></td><td>pause（既定）／ promote ／ shutdown</td><td>—</td><td>再起動</td><td class="src">S-13</td></tr>
+<tr><td class="id">ARC-016</td><td>recovery_target_* の排他性</td><td>同時に 1 つのみ</td><td><span class="tag dt">要注意</span> recovery_target／_lsn／_name／_time／_xid のうち 1 つしか指定できず、<strong>すべてサーバー起動時にのみ設定可能</strong></td><td>—</td><td>再起動</td><td class="src">S-13</td></tr>
+<tr><td class="id">ARC-017</td><td>pg_basebackup の出力形式</td><td>-F p（プレーン、既定）</td><td>-F t（tar）。<strong>圧縮と -T のテーブルスペース再配置は形式により制約がある</strong></td><td>—</td><td>—</td><td class="src">S-53</td></tr>
+<tr><td class="id">ARC-018</td><td>pg_basebackup の圧縮方式</td><td>なし</td><td>gzip ／ lz4 ／ zstd ／ none。client-／server- の接頭辞でクライアント側・サーバー側を選択。<strong>tar 形式でのみ有効</strong></td><td>—</td><td>—</td><td class="src">S-53</td></tr>
+<tr><td class="id">ARC-019</td><td>pg_basebackup の WAL 取得方式</td><td>-X stream（既定）</td><td>stream（レプリケーションスロット 2 個を使用）／ fetch ／ none</td><td>—</td><td>—</td><td class="src">S-53</td></tr>
+<tr><td class="id">ARC-020</td><td>pg_basebackup のチェックポイント</td><td>-c spread（既定）</td><td>spread ／ fast</td><td>—</td><td>—</td><td class="src">S-53</td></tr>
+<tr><td class="id">ARC-021</td><td>pg_basebackup の増分バックアップ</td><td>-i &lt;前回の backup_manifest&gt;</td><td>17 以降。<strong>summarize_wal = on が前提。復元前に pg_combinebackup で結合が必要</strong></td><td>—</td><td>—</td><td class="src">S-53</td></tr>
+<tr><td class="id">ARC-022</td><td>pg_basebackup の対象範囲</td><td>クラスタ全体</td><td><span class="tag na">非対応</span> <strong>個々のデータベース・オブジェクトのみのバックアップはできない</strong></td><td>—</td><td>クラスタ</td><td class="src">S-53</td></tr>
+<tr><td class="id">ARC-023</td><td>スタンバイからのバックアップ制約</td><td>4 項目</td><td>バックアップ履歴ファイルが作られない／WAL 切り替えを強制できない／バックアップ中の昇格で失敗／<strong>プライマリで full_page_writes = on が必須</strong></td><td>—</td><td>—</td><td class="src">S-53</td></tr>
+<tr><td class="id">ARC-024</td><td>pg_dump の出力形式</td><td>-Fp（プレーン、既定）</td><td>-Fc（カスタム、選択的リストア可）／ -Fd（ディレクトリ、<strong>並列ダンプ -j 可</strong>）／ -Ft（tar）</td><td>—</td><td>—</td><td class="src">S-54</td></tr>
+<tr><td class="id">ARC-025</td><td>pg_dump が取得するロック</td><td>ACCESS SHARE</td><td><strong>読み手・書き手をブロックしない</strong>。並列ダンプ中の排他ロック要求はデッドロックになりうるため NOWAIT で検知し中断する</td><td>—</td><td>—</td><td class="src">S-54</td></tr>
+<tr><td class="id">ARC-026</td><td>pg_dump の対象範囲</td><td>1 データベースのみ</td><td><span class="tag dt">要注意</span> <strong>ロール・テーブルスペースは含まれない。pg_dumpall が必要</strong></td><td>—</td><td>データベース</td><td class="src">S-54</td></tr>
+<tr class="grp"><td colspan="7">REP｜レプリケーション</td></tr>
+<tr><td class="id">REP-001</td><td>max_wal_senders</td><td>10</td><td>0 以上</td><td>接続</td><td>再起動</td><td class="src">S-14</td></tr>
+<tr><td class="id">REP-002</td><td>max_replication_slots</td><td>10</td><td>1 以上</td><td>スロット</td><td>再起動</td><td class="src">S-14</td></tr>
+<tr><td class="id">REP-003</td><td>output_plugin_libraries</td><td><strong>'pgoutput, test_decoding'</strong></td><td><span class="tag dt">18.6 新</span> CVE-2026-6471 の修正で追加。<strong>他の出力プラグインを使う環境は明示追加しないと論理デコードが動作しない</strong></td><td>—</td><td>リロード</td><td class="src">S-04</td></tr>
+<tr><td class="id">REP-004</td><td>wal_keep_size</td><td>0</td><td>0 以上</td><td>MB</td><td>リロード</td><td class="src">S-14</td></tr>
+<tr><td class="id">REP-005</td><td>max_slot_wal_keep_size</td><td><strong>-1（無制限）</strong></td><td>-1 または 0 以上。<span class="tag dt">要対応</span> <strong>設定しないとスロット滞留で pg_wal が枯渇しうる</strong></td><td>MB</td><td>リロード</td><td class="src">S-14</td></tr>
+<tr><td class="id">REP-006</td><td>idle_replication_slot_timeout</td><td>0（無効）</td><td><span class="tag">18 新</span> 0 以上</td><td>秒</td><td>リロード</td><td class="src">S-14</td></tr>
+<tr><td class="id">REP-007</td><td>wal_sender_timeout</td><td>60000</td><td>0 以上</td><td>ms</td><td>リロード</td><td class="src">S-14</td></tr>
+<tr><td class="id">REP-008</td><td>track_commit_timestamp</td><td>off</td><td>on ／ off</td><td>—</td><td>再起動</td><td class="src">S-14</td></tr>
+<tr><td class="id">REP-009</td><td>synchronous_standby_names</td><td>空（同期レプリケーション無効）</td><td><code>FIRST n (s1,s2,...)</code>（優先順位方式）／ <code>ANY n (s1,s2,...)</code>（クォーラム方式）</td><td>—</td><td>リロード</td><td class="src">S-14／S-51</td></tr>
+<tr><td class="id">REP-010</td><td>synchronized_standby_slots</td><td>空</td><td>カンマ区切りのスロット名</td><td>—</td><td>リロード</td><td class="src">S-14</td></tr>
+<tr><td class="id">REP-011</td><td>primary_conninfo</td><td>空</td><td>接続文字列。変更時は WAL 受信プロセスが再起動される</td><td>—</td><td>リロード</td><td class="src">S-14</td></tr>
+<tr><td class="id">REP-012</td><td>primary_slot_name</td><td>空</td><td>スロット名</td><td>—</td><td>リロード</td><td class="src">S-14</td></tr>
+<tr><td class="id">REP-013</td><td>hot_standby</td><td><strong>on</strong></td><td>on ／ off</td><td>—</td><td>再起動</td><td class="src">S-14</td></tr>
+<tr><td class="id">REP-014</td><td>max_standby_archive_delay</td><td>30000</td><td>-1（無制限）または 0 以上</td><td>ms</td><td>リロード</td><td class="src">S-14</td></tr>
+<tr><td class="id">REP-015</td><td>max_standby_streaming_delay</td><td>30000</td><td>-1（無制限）または 0 以上</td><td>ms</td><td>リロード</td><td class="src">S-14</td></tr>
+<tr><td class="id">REP-016</td><td>wal_receiver_create_temp_slot</td><td>off</td><td>on ／ off</td><td>—</td><td>リロード</td><td class="src">S-14</td></tr>
+<tr><td class="id">REP-017</td><td>wal_receiver_status_interval</td><td>10</td><td>0 以上</td><td>秒</td><td>リロード</td><td class="src">S-14</td></tr>
+<tr><td class="id">REP-018</td><td>hot_standby_feedback</td><td><strong>off</strong></td><td>on ／ off。<strong>on にするとスタンバイの長いクエリがプライマリの VACUUM を妨げる</strong></td><td>—</td><td>リロード</td><td class="src">S-14</td></tr>
+<tr><td class="id">REP-019</td><td>wal_receiver_timeout</td><td>60000</td><td>0 以上</td><td>ms</td><td>リロード</td><td class="src">S-14</td></tr>
+<tr><td class="id">REP-020</td><td>wal_retrieve_retry_interval</td><td>5000</td><td>0 以上</td><td>ms</td><td>リロード</td><td class="src">S-14</td></tr>
+<tr><td class="id">REP-021</td><td>recovery_min_apply_delay</td><td>0</td><td>0 以上</td><td>ms</td><td>リロード</td><td class="src">S-14</td></tr>
+<tr><td class="id">REP-022</td><td>sync_replication_slots</td><td>off</td><td>on ／ off。論理スロットのスタンバイへの同期（フェイルオーバースロット）</td><td>—</td><td>リロード</td><td class="src">S-14</td></tr>
+<tr><td class="id">REP-023</td><td>max_active_replication_origins</td><td>10</td><td><span class="tag">18 新</span> 1 以上。max_replication_slots から分離された</td><td>個</td><td>再起動</td><td class="src">S-14</td></tr>
+<tr><td class="id">REP-024</td><td>max_logical_replication_workers</td><td>4</td><td>0 以上</td><td>プロセス</td><td>再起動</td><td class="src">S-14</td></tr>
+<tr><td class="id">REP-025</td><td>max_sync_workers_per_subscription</td><td>2</td><td>0 以上</td><td>プロセス</td><td>リロード</td><td class="src">S-14</td></tr>
+<tr><td class="id">REP-026</td><td>max_parallel_apply_workers_per_subscription</td><td>2</td><td>0 以上</td><td>プロセス</td><td>リロード</td><td class="src">S-14</td></tr>
+<tr><td class="id">REP-027</td><td>論理レプリケーションの前提</td><td>wal_level = logical ＋ レプリカアイデンティティ</td><td>通常は主キー</td><td>—</td><td>クラスタ</td><td class="src">S-30</td></tr>
+<tr><td class="id">REP-028</td><td>論理レプリケーションで複製されないもの</td><td>スキーマ／DDL、シーケンス、ラージオブジェクト</td><td><span class="tag na">非対応</span> ビュー・マテリアライズドビュー・外部テーブルもエラーになる。<strong>19 でシーケンス複製が予定</strong></td><td>—</td><td>—</td><td class="src">S-31／S-06</td></tr>
+<tr><td class="id">REP-029</td><td>自動フェイルオーバー</td><td><span class="tag na">組み込みでは非対応</span></td><td>提供されるのは WAL 転送・適用と pg_ctl promote まで。Patroni 等の外部ツールが必要（本書の調査対象外）</td><td>—</td><td>クラスタ</td><td class="src">S-29／S-51</td></tr>
+<tr><td class="id">REP-030</td><td>レプリケーション用ロール</td><td>REPLICATION ＋ LOGIN 属性</td><td><strong>SUPERUSER にはしないことが推奨されている</strong></td><td>—</td><td>ロール</td><td class="src">S-51／S-57</td></tr>
+<tr class="grp"><td colspan="7">VAC｜VACUUM・autovacuum・凍結</td></tr>
+<tr><td class="id">VAC-001</td><td>autovacuum</td><td><strong>on</strong></td><td>on ／ off。track_counts = on が前提。<strong>テーブル単位では storage parameter で無効化できる</strong></td><td>—</td><td>再起動</td><td class="src">S-18</td></tr>
+<tr><td class="id">VAC-002</td><td>autovacuum_worker_slots</td><td>16（プラットフォーム依存）</td><td><span class="tag">18 新</span> autovacuum_max_workers の上限となるスロット数</td><td>スロット</td><td>再起動</td><td class="src">S-18</td></tr>
+<tr><td class="id">VAC-003</td><td>autovacuum_max_workers</td><td>3</td><td><span class="tag">18 変更</span> autovacuum_worker_slots の範囲内でリロードにより変更可能</td><td>プロセス</td><td>リロード</td><td class="src">S-18</td></tr>
+<tr><td class="id">VAC-004</td><td>autovacuum_naptime</td><td>1min</td><td>1 秒以上。1 ワーカーは naptime ÷ データベース数 ごとに起動される</td><td>秒</td><td>リロード</td><td class="src">S-18</td></tr>
+<tr><td class="id">VAC-005</td><td>autovacuum_vacuum_threshold</td><td>50</td><td>0 以上。テーブル単位で上書き可</td><td>行</td><td>リロード</td><td class="src">S-18</td></tr>
+<tr><td class="id">VAC-006</td><td>autovacuum_vacuum_scale_factor</td><td>0.2</td><td>浮動小数点。テーブル単位で上書き可</td><td>割合</td><td>リロード</td><td class="src">S-18</td></tr>
+<tr><td class="id">VAC-007</td><td>autovacuum_vacuum_max_threshold</td><td><strong>100,000,000</strong></td><td><span class="tag">18 新</span> -1 で無制限。<strong>超大規模テーブルで比例しきい値が機能しない問題を緩和する</strong></td><td>行</td><td>リロード</td><td class="src">S-18</td></tr>
+<tr><td class="id">VAC-008</td><td>autovacuum_vacuum_insert_threshold</td><td>1000</td><td>-1 で無効</td><td>行</td><td>リロード</td><td class="src">S-18</td></tr>
+<tr><td class="id">VAC-009</td><td>autovacuum_vacuum_insert_scale_factor</td><td>0.2</td><td>浮動小数点</td><td>割合</td><td>リロード</td><td class="src">S-18</td></tr>
+<tr><td class="id">VAC-010</td><td>autovacuum_analyze_threshold</td><td>50</td><td>0 以上</td><td>行</td><td>リロード</td><td class="src">S-18</td></tr>
+<tr><td class="id">VAC-011</td><td>autovacuum_analyze_scale_factor</td><td>0.1</td><td>浮動小数点</td><td>割合</td><td>リロード</td><td class="src">S-18</td></tr>
+<tr><td class="id">VAC-012</td><td>VACUUM しきい値の式</td><td>Min(max_threshold, threshold + scale_factor × 行数)</td><td>既定値では Min(100,000,000, 50 + 0.2 × 行数)</td><td>—</td><td>—</td><td class="src">S-27</td></tr>
+<tr><td class="id">VAC-013</td><td>ANALYZE しきい値の式</td><td>threshold + scale_factor × 行数</td><td>既定値では 50 + 0.1 × 行数</td><td>—</td><td>—</td><td class="src">S-27</td></tr>
+<tr><td class="id">VAC-014</td><td>挿入 VACUUM しきい値の式</td><td>insert_threshold + insert_scale_factor × 行数 ×(1 − relallfrozen/relpages)</td><td>—</td><td>—</td><td>—</td><td class="src">S-27</td></tr>
+<tr><td class="id">VAC-015</td><td>autovacuum_freeze_max_age</td><td><strong>200,000,000</strong></td><td>最大 20 億。既定値は pg_xact 約 50MB／pg_commit_ts 約 2GB に相当（最大値なら約 500MB／約 20GB）</td><td>トランザクション</td><td>再起動</td><td class="src">S-18／S-27</td></tr>
+<tr><td class="id">VAC-016</td><td>autovacuum_multixact_freeze_max_age</td><td>400,000,000</td><td>テーブル単位で減らすことのみ可能</td><td>multixact</td><td>再起動</td><td class="src">S-18</td></tr>
+<tr><td class="id">VAC-017</td><td>autovacuum_vacuum_cost_delay</td><td>2ms</td><td>-1 なら vacuum_cost_delay を使用</td><td>ms</td><td>リロード</td><td class="src">S-18</td></tr>
+<tr><td class="id">VAC-018</td><td>autovacuum_vacuum_cost_limit</td><td>-1</td><td>-1 なら vacuum_cost_limit を使用</td><td>—</td><td>リロード</td><td class="src">S-18</td></tr>
+<tr><td class="id">VAC-019</td><td>vacuum_cost_delay</td><td>0（手動 VACUUM では無効）</td><td>浮動小数点。非ゼロにすると有効化される</td><td>ms</td><td>リロード</td><td class="src">S-18</td></tr>
+<tr><td class="id">VAC-020</td><td>vacuum_cost_page_hit</td><td>1</td><td>整数</td><td>コスト</td><td>リロード</td><td class="src">S-18</td></tr>
+<tr><td class="id">VAC-021</td><td>vacuum_cost_page_miss</td><td>2</td><td>整数</td><td>コスト</td><td>リロード</td><td class="src">S-18</td></tr>
+<tr><td class="id">VAC-022</td><td>vacuum_cost_page_dirty</td><td>20</td><td>整数</td><td>コスト</td><td>リロード</td><td class="src">S-18</td></tr>
+<tr><td class="id">VAC-023</td><td>vacuum_cost_limit</td><td>200</td><td>整数</td><td>コスト</td><td>リロード</td><td class="src">S-18</td></tr>
+<tr><td class="id">VAC-024</td><td>vacuum_freeze_min_age</td><td>50,000,000</td><td>0〜10 億。実効値は autovacuum_freeze_max_age の半分に制限される</td><td>トランザクション</td><td>リロード</td><td class="src">S-18</td></tr>
+<tr><td class="id">VAC-025</td><td>vacuum_freeze_table_age</td><td>150,000,000</td><td>0〜20 億。実効値は autovacuum_freeze_max_age の 95% に制限される</td><td>トランザクション</td><td>リロード</td><td class="src">S-18</td></tr>
+<tr><td class="id">VAC-026</td><td>vacuum_failsafe_age</td><td>1,600,000,000</td><td>0〜21 億。実効値は autovacuum_freeze_max_age の 105% 以上に調整される</td><td>トランザクション</td><td>リロード</td><td class="src">S-18</td></tr>
+<tr><td class="id">VAC-027</td><td>vacuum_multixact_freeze_min_age</td><td>5,000,000</td><td>0〜10 億</td><td>multixact</td><td>リロード</td><td class="src">S-18</td></tr>
+<tr><td class="id">VAC-028</td><td>vacuum_multixact_freeze_table_age</td><td>150,000,000</td><td>0〜20 億</td><td>multixact</td><td>リロード</td><td class="src">S-18</td></tr>
+<tr><td class="id">VAC-029</td><td>vacuum_multixact_failsafe_age</td><td>1,600,000,000</td><td>0〜21 億</td><td>multixact</td><td>リロード</td><td class="src">S-18</td></tr>
+<tr><td class="id">VAC-030</td><td>vacuum_max_eager_freeze_failure_rate</td><td>0.03</td><td><span class="tag">18 新</span> 0〜1。テーブル単位で上書き可</td><td>割合</td><td>リロード</td><td class="src">S-18</td></tr>
+<tr><td class="id">VAC-031</td><td>vacuum_truncate</td><td>true</td><td>テーブル単位で上書き可。VACUUM の TRUNCATE オプションが優先する</td><td>—</td><td>リロード</td><td class="src">S-18</td></tr>
+<tr><td class="id">VAC-032</td><td>XID の幅</td><td>32 ビット（約 40 億で一周）</td><td>任意の通常 XID から見て過去 20 億・未来 20 億</td><td>—</td><td>クラスタ</td><td class="src">S-27</td></tr>
+<tr><td class="id">VAC-033</td><td>XID 周回の警告しきい値</td><td>周回まで 4000 万</td><td><code>WARNING: database "..." must be vacuumed within N transactions</code></td><td>トランザクション</td><td>クラスタ</td><td class="src">S-27</td></tr>
+<tr><td class="id">VAC-034</td><td>XID 周回の緊急停止しきい値</td><td>周回まで 300 万未満</td><td><span class="tag na">書き込み停止</span> <strong>新規 XID を割り当てる全コマンドが拒否され、読み取り専用になる</strong></td><td>トランザクション</td><td>クラスタ</td><td class="src">S-27</td></tr>
+<tr><td class="id">VAC-035</td><td>multixact 周回の警告／停止</td><td>4000 万 ／ 300 万未満</td><td>メンバー記憶域が約 10GB を超えると全テーブルでアグレッシブ VACUUM が頻発する。最大記憶域は約 20GB</td><td>multixact</td><td>クラスタ</td><td class="src">S-27</td></tr>
+<tr><td class="id">VAC-036</td><td>VACUUM のロック</td><td>SHARE UPDATE EXCLUSIVE</td><td>SELECT／INSERT／UPDATE／DELETE と並行実行できる</td><td>—</td><td>テーブル</td><td class="src">S-27</td></tr>
+<tr><td class="id">VAC-037</td><td>VACUUM FULL のロック</td><td><strong>ACCESS EXCLUSIVE</strong></td><td><span class="tag na">全アクセス停止</span> テーブルを書き直して OS に領域を返す。元と同程度の空き容量が必要</td><td>—</td><td>テーブル</td><td class="src">S-27</td></tr>
+<tr><td class="id">VAC-038</td><td>autovacuum とパーティションテーブル</td><td><span class="tag na">親テーブルは処理しない</span></td><td><strong>パーティション（子テーブル）のみを処理し、パーティションテーブルの統計は手動 ANALYZE が必要</strong></td><td>—</td><td>テーブル</td><td class="src">S-27</td></tr>
+<tr><td class="id">VAC-039</td><td>anti-wraparound autovacuum</td><td>中断できない</td><td>通常の autovacuum は他操作のロック要求で中断されうるが、これは中断されない</td><td>—</td><td>テーブル</td><td class="src">S-27</td></tr>
+<tr><td class="id">VAC-040</td><td>VACUUM を妨げる要因</td><td>5 系統</td><td>長時間トランザクション／idle in transaction の放置／レプリケーションスロットの滞留／hot_standby_feedback=on のスタンバイの長いクエリ／準備済みトランザクションの放置</td><td>—</td><td>—</td><td class="src">S-27</td></tr>
+<tr class="grp"><td colspan="7">PLN｜プランナ・コスト・JIT</td></tr>
+<tr><td class="id">PLN-001</td><td>enable_async_append</td><td>on</td><td>on ／ off</td><td>—</td><td>セッション</td><td class="src">S-15</td></tr>
+<tr><td class="id">PLN-002</td><td>enable_bitmapscan</td><td>on</td><td>on ／ off</td><td>—</td><td>セッション</td><td class="src">S-15</td></tr>
+<tr><td class="id">PLN-003</td><td>enable_distinct_reordering</td><td>on</td><td>on ／ off</td><td>—</td><td>セッション</td><td class="src">S-15</td></tr>
+<tr><td class="id">PLN-004</td><td>enable_gathermerge</td><td>on</td><td>on ／ off</td><td>—</td><td>セッション</td><td class="src">S-15</td></tr>
+<tr><td class="id">PLN-005</td><td>enable_group_by_reordering</td><td>on</td><td>on ／ off</td><td>—</td><td>セッション</td><td class="src">S-15</td></tr>
+<tr><td class="id">PLN-006</td><td>enable_hashagg</td><td>on</td><td>on ／ off</td><td>—</td><td>セッション</td><td class="src">S-15</td></tr>
+<tr><td class="id">PLN-007</td><td>enable_hashjoin</td><td>on</td><td>on ／ off</td><td>—</td><td>セッション</td><td class="src">S-15</td></tr>
+<tr><td class="id">PLN-008</td><td>enable_incremental_sort</td><td>on</td><td>on ／ off</td><td>—</td><td>セッション</td><td class="src">S-15</td></tr>
+<tr><td class="id">PLN-009</td><td>enable_indexscan</td><td>on</td><td>on ／ off</td><td>—</td><td>セッション</td><td class="src">S-15</td></tr>
+<tr><td class="id">PLN-010</td><td>enable_indexonlyscan</td><td>on</td><td>on ／ off。enable_indexscan が有効であることが前提</td><td>—</td><td>セッション</td><td class="src">S-15</td></tr>
+<tr><td class="id">PLN-011</td><td>enable_material</td><td>on</td><td>on ／ off。<strong>off にしても完全には抑止できない</strong></td><td>—</td><td>セッション</td><td class="src">S-15</td></tr>
+<tr><td class="id">PLN-012</td><td>enable_memoize</td><td>on</td><td>on ／ off</td><td>—</td><td>セッション</td><td class="src">S-15</td></tr>
+<tr><td class="id">PLN-013</td><td>enable_mergejoin</td><td>on</td><td>on ／ off</td><td>—</td><td>セッション</td><td class="src">S-15</td></tr>
+<tr><td class="id">PLN-014</td><td>enable_nestloop</td><td>on</td><td>on ／ off。<strong>off にしても完全には抑止できない</strong></td><td>—</td><td>セッション</td><td class="src">S-15</td></tr>
+<tr><td class="id">PLN-015</td><td>enable_parallel_append</td><td>on</td><td>on ／ off</td><td>—</td><td>セッション</td><td class="src">S-15</td></tr>
+<tr><td class="id">PLN-016</td><td>enable_parallel_hash</td><td>on</td><td>on ／ off。enable_hashjoin が有効であることが前提</td><td>—</td><td>セッション</td><td class="src">S-15</td></tr>
+<tr><td class="id">PLN-017</td><td>enable_partition_pruning</td><td>on</td><td>on ／ off</td><td>—</td><td>セッション</td><td class="src">S-15</td></tr>
+<tr><td class="id">PLN-018</td><td>enable_presorted_aggregate</td><td>on</td><td>on ／ off</td><td>—</td><td>セッション</td><td class="src">S-15</td></tr>
+<tr><td class="id">PLN-019</td><td>enable_self_join_elimination</td><td>on</td><td><span class="tag">18 新</span> on ／ off。自己結合を単一スキャンに置き換える最適化</td><td>—</td><td>セッション</td><td class="src">S-15</td></tr>
+<tr><td class="id">PLN-020</td><td>enable_seqscan</td><td>on</td><td>on ／ off。<strong>off にしても完全には抑止できない</strong></td><td>—</td><td>セッション</td><td class="src">S-15</td></tr>
+<tr><td class="id">PLN-021</td><td>enable_sort</td><td>on</td><td>on ／ off。<strong>off にしても完全には抑止できない</strong></td><td>—</td><td>セッション</td><td class="src">S-15</td></tr>
+<tr><td class="id">PLN-022</td><td>enable_tidscan</td><td>on</td><td>on ／ off</td><td>—</td><td>セッション</td><td class="src">S-15</td></tr>
+<tr><td class="id">PLN-023</td><td>enable_partitionwise_join</td><td><strong>off</strong></td><td>on ／ off。<strong>既定で無効</strong>。有効にするとメモリ使用量が増える</td><td>—</td><td>セッション</td><td class="src">S-15</td></tr>
+<tr><td class="id">PLN-024</td><td>enable_partitionwise_aggregate</td><td><strong>off</strong></td><td>on ／ off。<strong>既定で無効</strong></td><td>—</td><td>セッション</td><td class="src">S-15</td></tr>
+<tr><td class="id">PLN-025</td><td>seq_page_cost</td><td>1.0</td><td>正の浮動小数点。他のコスト変数の基準</td><td>コスト</td><td>セッション</td><td class="src">S-15</td></tr>
+<tr><td class="id">PLN-026</td><td>random_page_cost</td><td><strong>4.0</strong></td><td>正の浮動小数点。<strong>既定値は回転ディスク前提。SSD では下げないとインデックスが選ばれにくい</strong></td><td>コスト</td><td>セッション</td><td class="src">S-15</td></tr>
+<tr><td class="id">PLN-027</td><td>cpu_tuple_cost</td><td>0.01</td><td>正の浮動小数点</td><td>コスト</td><td>セッション</td><td class="src">S-15</td></tr>
+<tr><td class="id">PLN-028</td><td>cpu_index_tuple_cost</td><td>0.005</td><td>正の浮動小数点</td><td>コスト</td><td>セッション</td><td class="src">S-15</td></tr>
+<tr><td class="id">PLN-029</td><td>cpu_operator_cost</td><td>0.0025</td><td>正の浮動小数点</td><td>コスト</td><td>セッション</td><td class="src">S-15</td></tr>
+<tr><td class="id">PLN-030</td><td>effective_cache_size</td><td><strong>4GB</strong></td><td><strong>メモリを確保する設定ではなく、プランナへの想定値</strong></td><td>バイト</td><td>セッション</td><td class="src">S-15</td></tr>
+<tr><td class="id">PLN-031</td><td>jit</td><td><strong>on</strong></td><td>on ／ off。<span class="tag">19 予定</span> <strong>19 で既定が off に変更される</strong></td><td>—</td><td>セッション</td><td class="src">S-15／S-08</td></tr>
+<tr><td class="id">PLN-032</td><td>jit_above_cost</td><td>100000</td><td>-1 で JIT 無効</td><td>コスト</td><td>セッション</td><td class="src">S-15</td></tr>
+<tr><td class="id">PLN-033</td><td>jit_inline_above_cost</td><td>500000</td><td>-1 でインライン化無効</td><td>コスト</td><td>セッション</td><td class="src">S-15</td></tr>
+<tr><td class="id">PLN-034</td><td>jit_optimize_above_cost</td><td>500000</td><td>-1 で高負荷な最適化を無効</td><td>コスト</td><td>セッション</td><td class="src">S-15</td></tr>
+<tr><td class="id">PLN-035</td><td>jit_provider</td><td>llvmjit</td><td>JIT プロバイダのライブラリ名</td><td>—</td><td>再起動</td><td class="src">S-19</td></tr>
+<tr><td class="id">PLN-036</td><td>geqo</td><td>on</td><td>on ／ off</td><td>—</td><td>セッション</td><td class="src">S-15</td></tr>
+<tr><td class="id">PLN-037</td><td>geqo_threshold</td><td>12</td><td>2 以上。FROM 項目がこの数を超えると遺伝的アルゴリズムを使う</td><td>項目</td><td>セッション</td><td class="src">S-15</td></tr>
+<tr><td class="id">PLN-038</td><td>geqo_effort</td><td>5</td><td>1〜10</td><td>—</td><td>セッション</td><td class="src">S-15</td></tr>
+<tr><td class="id">PLN-039</td><td>geqo_pool_size</td><td>0（自動）</td><td>2 以上（0 で自動）。典型値 100〜1000</td><td>—</td><td>セッション</td><td class="src">S-15</td></tr>
+<tr><td class="id">PLN-040</td><td>geqo_generations</td><td>0（自動）</td><td>1 以上（0 で自動）</td><td>—</td><td>セッション</td><td class="src">S-15</td></tr>
+<tr><td class="id">PLN-041</td><td>geqo_selection_bias</td><td>2.0</td><td>1.50〜2.00</td><td>—</td><td>セッション</td><td class="src">S-15</td></tr>
+<tr><td class="id">PLN-042</td><td>geqo_seed</td><td>0</td><td>0.0〜1.0</td><td>—</td><td>セッション</td><td class="src">S-15</td></tr>
+<tr><td class="id">PLN-043</td><td>default_statistics_target</td><td>100</td><td>正の整数。列単位に ALTER TABLE ... SET STATISTICS で上書き可</td><td>—</td><td>セッション</td><td class="src">S-15</td></tr>
+<tr><td class="id">PLN-044</td><td>constraint_exclusion</td><td>partition</td><td>on ／ off ／ partition（既定。継承と UNION ALL のみ）</td><td>—</td><td>セッション</td><td class="src">S-15</td></tr>
+<tr><td class="id">PLN-045</td><td>cursor_tuple_fraction</td><td>0.1</td><td>0.0〜1.0</td><td>割合</td><td>セッション</td><td class="src">S-15</td></tr>
+<tr><td class="id">PLN-046</td><td>from_collapse_limit</td><td>8</td><td>1 以上</td><td>項目</td><td>セッション</td><td class="src">S-15</td></tr>
+<tr><td class="id">PLN-047</td><td>join_collapse_limit</td><td>8</td><td>1 以上。1 にすると明示 JOIN の順序が固定される</td><td>項目</td><td>セッション</td><td class="src">S-15</td></tr>
+<tr><td class="id">PLN-048</td><td>plan_cache_mode</td><td>auto</td><td>auto（既定）／ force_custom_plan ／ force_generic_plan</td><td>—</td><td>セッション</td><td class="src">S-15</td></tr>
+<tr><td class="id">PLN-049</td><td>recursive_worktable_factor</td><td>10.0</td><td>正の浮動小数点</td><td>倍</td><td>セッション</td><td class="src">S-15</td></tr>
+<tr><td class="id">PLN-050</td><td>クエリヒント</td><td><span class="tag na">存在しない</span></td><td>NOLOCK／MAXDOP 等に相当する組み込みヒントは無い。pg_hint_plan 拡張は本書の調査対象外</td><td>—</td><td>—</td><td class="src">S-15</td></tr>
+<tr><td class="id">PLN-051</td><td>EXPLAIN ANALYZE</td><td>FALSE</td><td>実際に実行して実測値を出す</td><td>—</td><td>セッション</td><td class="src">S-58</td></tr>
+<tr><td class="id">PLN-052</td><td>EXPLAIN BUFFERS</td><td>FALSE</td><td><span class="tag">18 変更</span> <strong>ANALYZE 指定時は自動的に含まれる</strong></td><td>—</td><td>セッション</td><td class="src">S-58</td></tr>
+<tr><td class="id">PLN-053</td><td>EXPLAIN COSTS</td><td>TRUE</td><td>推定コストと推定行数</td><td>—</td><td>セッション</td><td class="src">S-58</td></tr>
+<tr><td class="id">PLN-054</td><td>EXPLAIN VERBOSE</td><td>FALSE</td><td>出力列・スキーマ修飾名</td><td>—</td><td>セッション</td><td class="src">S-58</td></tr>
+<tr><td class="id">PLN-055</td><td>EXPLAIN SETTINGS</td><td>FALSE</td><td>計画に影響する非既定パラメータを表示</td><td>—</td><td>セッション</td><td class="src">S-58</td></tr>
+<tr><td class="id">PLN-056</td><td>EXPLAIN TIMING</td><td>TRUE</td><td>ノードごとの実時間</td><td>—</td><td>セッション</td><td class="src">S-58</td></tr>
+<tr><td class="id">PLN-057</td><td>EXPLAIN SUMMARY</td><td>ANALYZE 時は自動</td><td>計画時間などの要約</td><td>—</td><td>セッション</td><td class="src">S-58</td></tr>
+<tr><td class="id">PLN-058</td><td>EXPLAIN WAL / MEMORY / GENERIC_PLAN</td><td>FALSE</td><td>それぞれ WAL 生成量／計画時メモリ／汎用プラン</td><td>—</td><td>セッション</td><td class="src">S-58</td></tr>
+<tr><td class="id">PLN-059</td><td>EXPLAIN SERIALIZE</td><td>NONE</td><td>NONE ／ TEXT ／ BINARY</td><td>—</td><td>セッション</td><td class="src">S-58</td></tr>
+<tr><td class="id">PLN-060</td><td>EXPLAIN FORMAT</td><td>TEXT</td><td>TEXT ／ XML ／ JSON ／ YAML</td><td>—</td><td>セッション</td><td class="src">S-58</td></tr>
+<tr class="grp"><td colspan="7">LCK｜ロック・タイムアウト</td></tr>
+<tr><td class="id">LCK-001</td><td>deadlock_timeout</td><td>1s</td><td>この時間待ってからデッドロック検査を開始する。log_lock_waits のしきい値も兼ねる</td><td>ms</td><td>スーパーユーザー</td><td class="src">S-20</td></tr>
+<tr><td class="id">LCK-002</td><td>max_locks_per_transaction</td><td>64</td><td><strong>共有ロックテーブル容量＝本値 ×（サーバープロセス数＋準備済みトランザクション数）</strong>。「平均」の制限であり個々のトランザクションは超過可。行ロックは対象外。<strong>スタンバイではプライマリ以上の値が必要</strong></td><td>個</td><td>再起動</td><td class="src">S-20</td></tr>
+<tr><td class="id">LCK-003</td><td>max_pred_locks_per_transaction</td><td>64</td><td>述語ロックテーブル。同じ計算式</td><td>個</td><td>再起動</td><td class="src">S-20</td></tr>
+<tr><td class="id">LCK-004</td><td>max_pred_locks_per_relation</td><td>-2</td><td>負値なら max_pred_locks_per_transaction ÷ 絶対値（既定は 64÷2＝32）</td><td>—</td><td>リロード</td><td class="src">S-20</td></tr>
+<tr><td class="id">LCK-005</td><td>max_pred_locks_per_page</td><td>2</td><td>1 ページ内で昇格せずに保持できる行数</td><td>行</td><td>リロード</td><td class="src">S-20</td></tr>
+<tr><td class="id">LCK-006</td><td>ロックエスカレーション</td><td><span class="tag na">存在しない</span></td><td>行ロックは行自体に記録されるため件数制限がない</td><td>—</td><td>—</td><td class="src">S-20</td></tr>
+<tr><td class="id">LCK-007</td><td>statement_timeout</td><td><strong>0（無効）</strong></td><td>1 文の実行時間上限</td><td>ms</td><td>セッション</td><td class="src">S-19</td></tr>
+<tr><td class="id">LCK-008</td><td>lock_timeout</td><td><strong>0（無効）</strong></td><td>ロック取得の待ち時間上限。<strong>本番 DDL の実行前に設定する</strong></td><td>ms</td><td>セッション</td><td class="src">S-19</td></tr>
+<tr><td class="id">LCK-009</td><td>idle_in_transaction_session_timeout</td><td><strong>0（無効）</strong></td><td><span class="tag dt">要対応</span> <strong>設定しないと放置トランザクションが VACUUM を妨げる</strong></td><td>ms</td><td>セッション</td><td class="src">S-19</td></tr>
+<tr><td class="id">LCK-010</td><td>transaction_timeout</td><td>0（無効）</td><td>トランザクション全体の時間上限</td><td>ms</td><td>セッション</td><td class="src">S-19</td></tr>
+<tr><td class="id">LCK-011</td><td>idle_session_timeout</td><td>0（無効）</td><td>アイドル接続の切断。接続プール使用時は設定しない</td><td>ms</td><td>セッション</td><td class="src">S-19</td></tr>
+<tr><td class="id">LCK-012</td><td>default_transaction_isolation</td><td><strong>read committed</strong></td><td>read uncommitted ／ read committed（既定）／ repeatable read ／ serializable</td><td>—</td><td>セッション</td><td class="src">S-19</td></tr>
+<tr><td class="id">LCK-013</td><td>default_transaction_read_only</td><td>off</td><td>on ／ off</td><td>—</td><td>セッション</td><td class="src">S-19</td></tr>
+<tr><td class="id">LCK-014</td><td>default_transaction_deferrable</td><td>off</td><td>on ／ off</td><td>—</td><td>セッション</td><td class="src">S-19</td></tr>
+<tr><td class="id">LCK-015</td><td>実装されている分離レベル</td><td>3 レベル</td><td><strong>Read Uncommitted は Read Committed として動作する</strong></td><td>—</td><td>—</td><td class="src">S-26</td></tr>
+<tr><td class="id">LCK-016</td><td>Repeatable Read の実装</td><td>スナップショット分離</td><td>更新競合時 <code>ERROR: could not serialize access due to concurrent update</code>（SQLSTATE 40001）。<strong>アプリ側の再試行が必須</strong></td><td>—</td><td>—</td><td class="src">S-26</td></tr>
+<tr><td class="id">LCK-017</td><td>Serializable の実装</td><td>SSI（直列化可能スナップショット分離）</td><td>述語ロックは pg_locks に SIReadLock として現れる。<code>could not serialize access due to read/write dependencies among transactions</code></td><td>—</td><td>—</td><td class="src">S-26</td></tr>
+<tr><td class="id">LCK-018</td><td>Repeatable Read のファントムリード</td><td><strong>発生しない</strong></td><td>標準では許容されるが PostgreSQL の実装では発生しない</td><td>—</td><td>—</td><td class="src">S-26</td></tr>
+<tr class="grp"><td colspan="7">LOG｜ログ出力</td></tr>
+<tr><td class="id">LOG-001</td><td>log_destination</td><td>stderr</td><td>stderr ／ csvlog ／ jsonlog ／ syslog ／ eventlog（Windows）。csvlog・jsonlog は logging_collector が必要</td><td>—</td><td>リロード</td><td class="src">S-16</td></tr>
+<tr><td class="id">LOG-002</td><td>logging_collector</td><td><strong>off</strong></td><td>on ／ off</td><td>—</td><td>再起動</td><td class="src">S-16</td></tr>
+<tr><td class="id">LOG-003</td><td>log_directory</td><td>log</td><td>絶対パスまたはデータディレクトリからの相対パス</td><td>パス</td><td>リロード</td><td class="src">S-16</td></tr>
+<tr><td class="id">LOG-004</td><td>log_filename</td><td>postgresql-%Y-%m-%d_%H%M%S.log</td><td>strftime パターン</td><td>—</td><td>リロード</td><td class="src">S-16</td></tr>
+<tr><td class="id">LOG-005</td><td>log_file_mode</td><td>0600</td><td>8 進数（Unix のみ）</td><td>—</td><td>リロード</td><td class="src">S-16</td></tr>
+<tr><td class="id">LOG-006</td><td>log_rotation_age</td><td>24h（1440 分）</td><td>単位なしは分。0 で時間ベースのローテーション無効</td><td>分</td><td>リロード</td><td class="src">S-16</td></tr>
+<tr><td class="id">LOG-007</td><td>log_rotation_size</td><td>10MB（10240 kB）</td><td>単位なしはキロバイト。0 でサイズベースのローテーション無効</td><td>バイト</td><td>リロード</td><td class="src">S-16</td></tr>
+<tr><td class="id">LOG-008</td><td>log_truncate_on_rotation</td><td>off</td><td>on ／ off。<strong>時間ベースのローテーション時のみ切り詰める</strong></td><td>—</td><td>リロード</td><td class="src">S-16</td></tr>
+<tr><td class="id">LOG-009</td><td>syslog_facility</td><td>LOCAL0</td><td>LOCAL0〜LOCAL7</td><td>—</td><td>リロード</td><td class="src">S-16</td></tr>
+<tr><td class="id">LOG-010</td><td>syslog_ident</td><td>postgres</td><td>文字列</td><td>—</td><td>リロード</td><td class="src">S-16</td></tr>
+<tr><td class="id">LOG-011</td><td>syslog_sequence_numbers</td><td>on</td><td>on ／ off</td><td>—</td><td>リロード</td><td class="src">S-16</td></tr>
+<tr><td class="id">LOG-012</td><td>syslog_split_messages</td><td>on</td><td>on ／ off。行分割と 1024 バイト制限</td><td>—</td><td>リロード</td><td class="src">S-16</td></tr>
+<tr><td class="id">LOG-013</td><td>event_source</td><td>PostgreSQL</td><td>Windows のみ</td><td>—</td><td>再起動</td><td class="src">S-16</td></tr>
+<tr><td class="id">LOG-014</td><td>log_min_messages</td><td>WARNING</td><td>DEBUG5〜DEBUG1／INFO／NOTICE／WARNING（既定）／ERROR／LOG／FATAL／PANIC</td><td>—</td><td>スーパーユーザー</td><td class="src">S-16</td></tr>
+<tr><td class="id">LOG-015</td><td>log_min_error_statement</td><td>ERROR</td><td>同上。PANIC で無効化</td><td>—</td><td>スーパーユーザー</td><td class="src">S-16</td></tr>
+<tr><td class="id">LOG-016</td><td>log_min_duration_statement</td><td><strong>-1（無効）</strong></td><td>0 で全文、正の値はミリ秒。log_min_duration_sample より優先される</td><td>ms</td><td>スーパーユーザー</td><td class="src">S-16</td></tr>
+<tr><td class="id">LOG-017</td><td>log_min_duration_sample</td><td>-1（無効）</td><td>0 で全件サンプリング対象</td><td>ms</td><td>スーパーユーザー</td><td class="src">S-16</td></tr>
+<tr><td class="id">LOG-018</td><td>log_statement_sample_rate</td><td>1.0</td><td>0.0〜1.0</td><td>割合</td><td>スーパーユーザー</td><td class="src">S-16</td></tr>
+<tr><td class="id">LOG-019</td><td>log_transaction_sample_rate</td><td>0.0</td><td>0.0〜1.0</td><td>割合</td><td>スーパーユーザー</td><td class="src">S-16</td></tr>
+<tr><td class="id">LOG-020</td><td>log_startup_progress_interval</td><td>10s（10000 ms）</td><td>0 で無効</td><td>ms</td><td>リロード</td><td class="src">S-16</td></tr>
+<tr><td class="id">LOG-021</td><td>log_autovacuum_min_duration</td><td><strong>10min</strong>（600000 ms）</td><td>-1 で無効、0 で全件。テーブル単位で上書き可</td><td>ms</td><td>リロード</td><td class="src">S-16</td></tr>
+<tr><td class="id">LOG-022</td><td>log_checkpoints</td><td><strong>on</strong></td><td>on ／ off。15 で既定が on に変更済み</td><td>—</td><td>リロード</td><td class="src">S-16</td></tr>
+<tr><td class="id">LOG-023</td><td>log_connections</td><td>空文字</td><td><span class="tag">18 変更</span> receipt ／ authentication ／ authorization ／ setup_durations ／ all のカンマ区切り。<strong>従来の boolean 値も後方互換で受け付ける</strong></td><td>—</td><td>セッション開始時</td><td class="src">S-16</td></tr>
+<tr><td class="id">LOG-024</td><td>log_disconnections</td><td>off</td><td>on ／ off</td><td>—</td><td>セッション開始時</td><td class="src">S-16</td></tr>
+<tr><td class="id">LOG-025</td><td>log_duration</td><td>off</td><td>on ／ off</td><td>—</td><td>スーパーユーザー</td><td class="src">S-16</td></tr>
+<tr><td class="id">LOG-026</td><td>log_error_verbosity</td><td>DEFAULT</td><td>TERSE ／ DEFAULT ／ VERBOSE（SQLSTATE・ソース位置を含む）</td><td>—</td><td>スーパーユーザー</td><td class="src">S-16</td></tr>
+<tr><td class="id">LOG-027</td><td>log_hostname</td><td>off</td><td>on ／ off。性能に影響しうる</td><td>—</td><td>リロード</td><td class="src">S-16</td></tr>
+<tr><td class="id">LOG-028</td><td>log_line_prefix</td><td><code>'%m [%p] '</code></td><td>%a（アプリ名）／%u（ユーザー）／%d（DB）／%h（ホスト）／%x（XID）等。<strong>既定のままでは追跡が困難</strong></td><td>—</td><td>リロード</td><td class="src">S-16</td></tr>
+<tr><td class="id">LOG-029</td><td>log_lock_waits</td><td><strong>off</strong></td><td>on ／ off。deadlock_timeout を超えるロック待ちを記録</td><td>—</td><td>スーパーユーザー</td><td class="src">S-16</td></tr>
+<tr><td class="id">LOG-030</td><td>log_lock_failures</td><td>off</td><td><span class="tag">18 新</span> SELECT ... NOWAIT 等のロック取得失敗を記録</td><td>—</td><td>スーパーユーザー</td><td class="src">S-16</td></tr>
+<tr><td class="id">LOG-031</td><td>log_recovery_conflict_waits</td><td>off</td><td>on ／ off</td><td>—</td><td>リロード</td><td class="src">S-16</td></tr>
+<tr><td class="id">LOG-032</td><td>log_parameter_max_length</td><td>-1（全文記録）</td><td>0 で非エラー文のパラメータ記録を無効、正の値でバイト数に切り詰め</td><td>バイト</td><td>スーパーユーザー</td><td class="src">S-16</td></tr>
+<tr><td class="id">LOG-033</td><td>log_parameter_max_length_on_error</td><td>0（無効）</td><td>-1 で全文、正の値でバイト数に切り詰め</td><td>バイト</td><td>セッション</td><td class="src">S-16</td></tr>
+<tr><td class="id">LOG-034</td><td>log_statement</td><td>none</td><td>none ／ ddl ／ mod（ddl＋INSERT・UPDATE・DELETE・TRUNCATE・COPY FROM）／ all</td><td>—</td><td>スーパーユーザー</td><td class="src">S-16</td></tr>
+<tr><td class="id">LOG-035</td><td>log_replication_commands</td><td>off</td><td>on ／ off</td><td>—</td><td>スーパーユーザー</td><td class="src">S-16</td></tr>
+<tr><td class="id">LOG-036</td><td>log_temp_files</td><td>-1（無効）</td><td>0 で全件、正の値はキロバイト</td><td>バイト</td><td>スーパーユーザー</td><td class="src">S-16</td></tr>
+<tr><td class="id">LOG-037</td><td>log_timezone</td><td>GMT（通常は上書きされる）</td><td>IANA タイムゾーン名</td><td>—</td><td>リロード</td><td class="src">S-16</td></tr>
+<tr><td class="id">LOG-038</td><td>application_name</td><td>空文字</td><td>64 バイト（NAMEDATALEN）未満。印字可能 ASCII のみ</td><td>—</td><td>セッション</td><td class="src">S-16</td></tr>
+<tr><td class="id">LOG-039</td><td>cluster_name</td><td>空文字</td><td>64 バイト未満。プロセスタイトルに表示される</td><td>—</td><td>再起動</td><td class="src">S-16</td></tr>
+<tr><td class="id">LOG-040</td><td>update_process_title</td><td>on（Windows は off）</td><td>on ／ off</td><td>—</td><td>スーパーユーザー</td><td class="src">S-16</td></tr>
+<tr><td class="id">LOG-041</td><td>debug_print_parse / _rewritten / _plan</td><td>off</td><td>on ／ off</td><td>—</td><td>スーパーユーザー</td><td class="src">S-16</td></tr>
+<tr><td class="id">LOG-042</td><td>debug_pretty_print</td><td>on</td><td>on ／ off</td><td>—</td><td>スーパーユーザー</td><td class="src">S-16</td></tr>
+<tr><td class="id">LOG-043</td><td>current_logfiles</td><td>—</td><td>stderr／csvlog／jsonlog のいずれかが有効なときに作成され、稼働中のログファイル位置を記録する</td><td>—</td><td>—</td><td class="src">S-16</td></tr>
+<tr class="grp"><td colspan="7">STA｜統計収集・監視</td></tr>
+<tr><td class="id">STA-001</td><td>track_activities</td><td>on</td><td>on ／ off</td><td>—</td><td>スーパーユーザー</td><td class="src">S-17</td></tr>
+<tr><td class="id">STA-002</td><td>track_activity_query_size</td><td>1024</td><td>pg_stat_activity.query に保持するバイト数。<strong>長い SQL が切れる場合は増やす</strong></td><td>バイト</td><td>再起動</td><td class="src">S-17</td></tr>
+<tr><td class="id">STA-003</td><td>track_counts</td><td><strong>on</strong></td><td>on ／ off。<strong>autovacuum に必須</strong></td><td>—</td><td>スーパーユーザー</td><td class="src">S-17</td></tr>
+<tr><td class="id">STA-004</td><td>track_io_timing</td><td>off</td><td>on ／ off。オーバーヘッドがありうる</td><td>—</td><td>スーパーユーザー</td><td class="src">S-17</td></tr>
+<tr><td class="id">STA-005</td><td>track_wal_io_timing</td><td>off</td><td>on ／ off。pg_stat_io の WAL オブジェクトに反映される</td><td>—</td><td>スーパーユーザー</td><td class="src">S-17</td></tr>
+<tr><td class="id">STA-006</td><td>track_cost_delay_timing</td><td>off</td><td><span class="tag">18 新</span> コストベース VACUUM 遅延の計測</td><td>—</td><td>スーパーユーザー</td><td class="src">S-17</td></tr>
+<tr><td class="id">STA-007</td><td>track_functions</td><td>none</td><td>none ／ pl ／ all。インライン展開された SQL 関数は追跡されない</td><td>—</td><td>スーパーユーザー</td><td class="src">S-17</td></tr>
+<tr><td class="id">STA-008</td><td>stats_fetch_consistency</td><td>cache</td><td>none ／ cache（既定）／ snapshot</td><td>—</td><td>セッション</td><td class="src">S-17</td></tr>
+<tr><td class="id">STA-009</td><td>compute_query_id</td><td>auto</td><td>off ／ on ／ auto（既定）／ regress</td><td>—</td><td>スーパーユーザー</td><td class="src">S-17</td></tr>
+<tr><td class="id">STA-010</td><td>log_statement_stats</td><td>off</td><td>on ／ off。モジュール別オプションとは併用できない</td><td>—</td><td>スーパーユーザー</td><td class="src">S-17</td></tr>
+<tr><td class="id">STA-011</td><td>log_parser_stats / log_planner_stats / log_executor_stats</td><td>off</td><td>on ／ off。相互排他</td><td>—</td><td>スーパーユーザー</td><td class="src">S-17</td></tr>
+<tr><td class="id">STA-012</td><td>動的統計ビュー</td><td>13 種</td><td>pg_stat_activity／_replication／_wal_receiver／_recovery_prefetch／_subscription／_ssl／_gssapi／_progress_analyze／_create_index／_vacuum／_cluster／_basebackup／_copy</td><td>—</td><td>—</td><td class="src">S-38</td></tr>
+<tr><td class="id">STA-013</td><td>累積統計ビュー（クラスタ単位）</td><td>10 種</td><td>pg_stat_archiver／_bgwriter／_checkpointer／_database／_database_conflicts／_io／_replication_slots／_slru／_subscription_stats／_wal</td><td>—</td><td>—</td><td class="src">S-38</td></tr>
+<tr><td class="id">STA-014</td><td>pg_stat_database の 18 の列</td><td>セッション系・パラレル系</td><td>sessions／sessions_abandoned／sessions_fatal／sessions_killed／parallel_workers_to_launch／parallel_workers_launched</td><td>—</td><td>—</td><td class="src">S-38</td></tr>
+<tr><td class="id">STA-015</td><td>VACUUM 監視の主要指標</td><td>n_dead_tup／last_autovacuum／autovacuum_count／age(relfrozenxid)</td><td>pg_stat_user_tables と pg_class から取得する</td><td>—</td><td>—</td><td class="src">S-38／S-27</td></tr>
+<tr class="grp"><td colspan="7">CLI｜クライアント接続既定値</td></tr>
+<tr><td class="id">CLI-001</td><td>client_min_messages</td><td>NOTICE</td><td>DEBUG5〜DEBUG1／LOG／NOTICE（既定）／WARNING／ERROR</td><td>—</td><td>セッション</td><td class="src">S-19</td></tr>
+<tr><td class="id">CLI-002</td><td>search_path</td><td><code>"$user", public</code></td><td><span class="tag dt">要注意</span> <strong>接続ロールと同名のスキーマが作られると参照先が奪われる</strong>。ALTER DATABASE／ALTER ROLE で固定する</td><td>—</td><td>セッション</td><td class="src">S-19</td></tr>
+<tr><td class="id">CLI-003</td><td>row_security</td><td>on</td><td>on ／ off。<strong>off は RLS を迂回するのではなく、フィルタが掛かる場合にエラーを出す</strong></td><td>—</td><td>セッション</td><td class="src">S-19／S-50</td></tr>
+<tr><td class="id">CLI-004</td><td>default_table_access_method</td><td>heap</td><td>テーブルアクセスメソッド名</td><td>—</td><td>セッション</td><td class="src">S-19</td></tr>
+<tr><td class="id">CLI-005</td><td>default_tablespace</td><td>空文字（データベース既定）</td><td>テーブルスペース名</td><td>—</td><td>セッション</td><td class="src">S-19</td></tr>
+<tr><td class="id">CLI-006</td><td>default_toast_compression</td><td><strong>pglz</strong></td><td>pglz（既定）／ lz4。<span class="tag">19 予定</span> <strong>19 で既定が lz4 に変更される</strong></td><td>—</td><td>セッション</td><td class="src">S-19／S-06</td></tr>
+<tr><td class="id">CLI-007</td><td>temp_tablespaces</td><td>空文字（データベース既定）</td><td>カンマ区切りのテーブルスペース名</td><td>—</td><td>セッション</td><td class="src">S-19</td></tr>
+<tr><td class="id">CLI-008</td><td>check_function_bodies</td><td>on</td><td>on ／ off</td><td>—</td><td>セッション</td><td class="src">S-19</td></tr>
+<tr><td class="id">CLI-009</td><td>session_replication_role</td><td>origin</td><td>origin（既定）／ replica ／ local</td><td>—</td><td>スーパーユーザー</td><td class="src">S-19</td></tr>
+<tr><td class="id">CLI-010</td><td>bytea_output</td><td>hex</td><td>hex（既定）／ escape</td><td>—</td><td>セッション</td><td class="src">S-19</td></tr>
+<tr><td class="id">CLI-011</td><td>xmlbinary</td><td>base64</td><td>base64 ／ hex</td><td>—</td><td>セッション</td><td class="src">S-19</td></tr>
+<tr><td class="id">CLI-012</td><td>xmloption</td><td>CONTENT</td><td>DOCUMENT ／ CONTENT</td><td>—</td><td>セッション</td><td class="src">S-19</td></tr>
+<tr><td class="id">CLI-013</td><td>gin_pending_list_limit</td><td>4MB</td><td>キロバイト</td><td>バイト</td><td>セッション</td><td class="src">S-19</td></tr>
+<tr><td class="id">CLI-014</td><td>gin_fuzzy_search_limit</td><td>0（無制限）</td><td>ソフトリミット</td><td>件</td><td>セッション</td><td class="src">S-19</td></tr>
+<tr><td class="id">CLI-015</td><td>createrole_self_grant</td><td>空文字（無効）</td><td>set ／ inherit ／ カンマ区切り</td><td>—</td><td>セッション</td><td class="src">S-19</td></tr>
+<tr><td class="id">CLI-016</td><td>event_triggers</td><td>true</td><td>true ／ false</td><td>—</td><td>スーパーユーザー</td><td class="src">S-19</td></tr>
+<tr><td class="id">CLI-017</td><td>restrict_nonsystem_relation_kind</td><td>空文字</td><td>view ／ foreign-table のカンマ区切り</td><td>—</td><td>セッション</td><td class="src">S-19</td></tr>
+<tr><td class="id">CLI-018</td><td>DateStyle</td><td>ISO, MDY</td><td>ISO／Postgres／SQL／German ＋ DMY／MDY／YMD</td><td>—</td><td>セッション</td><td class="src">S-19</td></tr>
+<tr><td class="id">CLI-019</td><td>IntervalStyle</td><td>postgres</td><td>sql_standard ／ postgres（既定）／ postgres_verbose ／ iso_8601</td><td>—</td><td>セッション</td><td class="src">S-19</td></tr>
+<tr><td class="id">CLI-020</td><td>TimeZone</td><td>GMT</td><td>IANA タイムゾーン名。日本では Asia/Tokyo</td><td>—</td><td>セッション</td><td class="src">S-19</td></tr>
+<tr><td class="id">CLI-021</td><td>timezone_abbreviations</td><td>'Default'</td><td>'Default' ／ 'Australia' ／ 'India' ／ カスタム。<span class="tag">18 変更</span> <strong>セッションのタイムゾーン略称が優先される</strong></td><td>—</td><td>セッション</td><td class="src">S-19／S-03</td></tr>
+<tr><td class="id">CLI-022</td><td>extra_float_digits</td><td>1</td><td>-2147483648〜2147483647</td><td>桁</td><td>セッション</td><td class="src">S-19</td></tr>
+<tr><td class="id">CLI-023</td><td>client_encoding</td><td>データベースの符号化方式</td><td>PostgreSQL が対応する文字集合</td><td>—</td><td>セッション</td><td class="src">S-19</td></tr>
+<tr><td class="id">CLI-024</td><td>lc_messages / lc_monetary / lc_numeric / lc_time</td><td>空（環境から継承）</td><td>システム依存のロケール文字列</td><td>—</td><td>セッション</td><td class="src">S-19</td></tr>
+<tr><td class="id">CLI-025</td><td>icu_validation_level</td><td>WARNING</td><td>DISABLED ／ DEBUG5〜／INFO／NOTICE／WARNING（既定）／ERROR／LOG</td><td>—</td><td>セッション</td><td class="src">S-19</td></tr>
+<tr><td class="id">CLI-026</td><td>default_text_search_config</td><td>pg_catalog.simple</td><td>全文検索設定名</td><td>—</td><td>セッション</td><td class="src">S-19</td></tr>
+<tr><td class="id">CLI-027</td><td>dynamic_library_path</td><td><code>'$libdir'</code></td><td>コロン区切り（Windows はセミコロン）の絶対パス</td><td>パス</td><td>スーパーユーザー</td><td class="src">S-19</td></tr>
+<tr><td class="id">CLI-028</td><td>extension_control_path</td><td><code>'$system'</code></td><td>同上</td><td>パス</td><td>スーパーユーザー</td><td class="src">S-19</td></tr>
+<tr><td class="id">CLI-029</td><td>local_preload_libraries</td><td>空文字</td><td>カンマ区切りのライブラリ名</td><td>—</td><td>セッション</td><td class="src">S-19</td></tr>
+<tr><td class="id">CLI-030</td><td>session_preload_libraries</td><td>空文字</td><td>カンマ区切り</td><td>—</td><td>スーパーユーザー</td><td class="src">S-19</td></tr>
+<tr><td class="id">CLI-031</td><td>shared_preload_libraries</td><td><strong>空文字</strong></td><td>カンマ区切り。<strong>pg_stat_statements、auto_explain の利用に必須。再起動が必要</strong></td><td>—</td><td>再起動</td><td class="src">S-19／S-52</td></tr>
+<tr><td class="id">CLI-032</td><td>ロール属性 LOGIN</td><td>—</td><td>LOGIN 属性を持つロールだけが接続の初期ロール名として使える</td><td>—</td><td>ロール</td><td class="src">S-57</td></tr>
+<tr><td class="id">CLI-033</td><td>ロール属性 SUPERUSER</td><td>—</td><td>ログイン権を除くすべての権限チェックを迂回する。<strong>公式に「危険な権限」と明記</strong></td><td>—</td><td>ロール</td><td class="src">S-57</td></tr>
+<tr><td class="id">CLI-034</td><td>ロール属性 CREATEROLE</td><td>—</td><td><strong>16 以降、ADMIN オプション付きで自分に付与されたロールのみ変更・削除できる</strong>。SUPERUSER の作成、REPLICATION／BYPASSRLS の付与は不可</td><td>—</td><td>ロール</td><td class="src">S-57</td></tr>
+<tr><td class="id">CLI-035</td><td>ロール属性 INHERIT</td><td>INHERIT（継承する）</td><td>NOINHERIT で無効化。個別の GRANT で WITH INHERIT TRUE/FALSE の上書きが可能</td><td>—</td><td>ロール</td><td class="src">S-57</td></tr>
+<tr><td class="id">CLI-036</td><td>ロール属性 CONNECTION LIMIT</td><td>-1（無制限）</td><td>整数</td><td>接続</td><td>ロール</td><td class="src">S-57</td></tr>
+<tr><td class="id">CLI-037</td><td>ロール属性 REPLICATION / BYPASSRLS / CREATEDB / VALID UNTIL</td><td>—</td><td>REPLICATION は LOGIN と併用。BYPASSRLS は RLS 迂回。VALID UNTIL はパスワード有効期限</td><td>—</td><td>ロール</td><td class="src">S-57</td></tr>
+<tr><td class="id">CLI-038</td><td>PUBLIC への既定付与</td><td>5 種</td><td>データベースの CONNECT・TEMPORARY、関数／プロシージャの EXECUTE、言語の USAGE、データ型の USAGE。<strong>テーブル・スキーマ・シーケンス等には既定の付与なし</strong></td><td>—</td><td>—</td><td class="src">S-36</td></tr>
+<tr><td class="id">CLI-039</td><td>権限の種類</td><td>15 種</td><td>SELECT(r)／INSERT(a)／UPDATE(w)／DELETE(d)／TRUNCATE(D)／REFERENCES(x)／TRIGGER(t)／CREATE(C)／CONNECT(c)／TEMPORARY(T)／EXECUTE(X)／USAGE(U)／SET(s)／ALTER SYSTEM(A)／MAINTAIN(m)</td><td>—</td><td>—</td><td class="src">S-36</td></tr>
+<tr><td class="id">CLI-040</td><td>定義済みロール</td><td>16 種</td><td>pg_read_all_data／pg_write_all_data／pg_read_all_settings／pg_read_all_stats／pg_stat_scan_tables／pg_monitor／pg_maintain／pg_database_owner／pg_signal_backend／pg_signal_autovacuum_worker／pg_checkpoint／pg_create_subscription／pg_use_reserved_connections／pg_read_server_files／pg_write_server_files／pg_execute_server_program</td><td>—</td><td>—</td><td class="src">S-37</td></tr>
+<tr><td class="id">CLI-041</td><td>pg_read_all_data / pg_write_all_data と RLS</td><td><span class="tag na">RLS は迂回しない</span></td><td>RLS を迂回できるのはスーパーユーザー、BYPASSRLS 保持者、テーブル所有者（FORCE していない場合）</td><td>—</td><td>—</td><td class="src">S-37／S-50</td></tr>
+<tr><td class="id">CLI-042</td><td>RLS のポリシー結合規則</td><td>PERMISSIVE は OR、RESTRICTIVE は AND</td><td>既定は PERMISSIVE。<strong>ポリシーが 1 つも無い状態で有効化すると既定拒否になる</strong></td><td>—</td><td>テーブル</td><td class="src">S-50</td></tr>
+<tr class="grp"><td colspan="7">CMP｜互換性・エラー処理</td></tr>
+<tr><td class="id">CMP-001</td><td>array_nulls</td><td>on</td><td>on ／ off</td><td>—</td><td>セッション</td><td class="src">S-21</td></tr>
+<tr><td class="id">CMP-002</td><td>backslash_quote</td><td>safe_encoding</td><td>on ／ off ／ safe_encoding（既定）</td><td>—</td><td>セッション</td><td class="src">S-21</td></tr>
+<tr><td class="id">CMP-003</td><td>escape_string_warning</td><td>on</td><td>on ／ off</td><td>—</td><td>セッション</td><td class="src">S-21</td></tr>
+<tr><td class="id">CMP-004</td><td>lo_compat_privileges</td><td>off</td><td>on ／ off</td><td>—</td><td>スーパーユーザー</td><td class="src">S-21</td></tr>
+<tr><td class="id">CMP-005</td><td>standard_conforming_strings</td><td>on</td><td>on ／ off</td><td>—</td><td>セッション</td><td class="src">S-21</td></tr>
+<tr><td class="id">CMP-006</td><td>synchronize_seqscans</td><td>on</td><td>on ／ off</td><td>—</td><td>セッション</td><td class="src">S-21</td></tr>
+<tr><td class="id">CMP-007</td><td>transform_null_equals</td><td>off</td><td>on ／ off。on で <code>expr = NULL</code> を <code>expr IS NULL</code> として扱う（Microsoft Access 互換）</td><td>—</td><td>セッション</td><td class="src">S-21</td></tr>
+<tr><td class="id">CMP-008</td><td>quote_all_identifiers</td><td>off</td><td>on ／ off</td><td>—</td><td>セッション</td><td class="src">S-21</td></tr>
+<tr><td class="id">CMP-009</td><td>allow_alter_system</td><td>on</td><td>on ／ off。postgresql.conf またはコマンドラインでのみ設定可</td><td>—</td><td>リロード</td><td class="src">S-21</td></tr>
+<tr><td class="id">CMP-010</td><td>識別子の畳み込み</td><td><strong>小文字に畳む</strong></td><td><span class="tag dt">要注意</span> 引用しない識別子は小文字に変換される。SQL Server は大文字小文字を保持する</td><td>—</td><td>—</td><td class="src">S-01</td></tr>
+<tr><td class="id">CMP-011</td><td>ALTER SYSTEM の書き込み先</td><td>postgresql.auto.conf</td><td><strong>postgresql.conf より優先される</strong></td><td>—</td><td>クラスタ</td><td class="src">S-01</td></tr>
+<tr><td class="id">CMP-012</td><td>設定反映の 3 段階</td><td>SET ／ リロード（SIGHUP）／ 再起動</td><td>再起動が必要な主なもの：shared_buffers、max_connections、wal_level、shared_preload_libraries</td><td>—</td><td>—</td><td class="src">S-11〜S-22</td></tr>
+<tr class="grp"><td colspan="7">TBL｜テーブル／インデックス格納パラメータ</td></tr>
+<tr><td class="id">TBL-001</td><td>fillfactor（テーブル）</td><td><strong>100</strong></td><td>10〜100。下げると HOT 更新が成立しやすくなる</td><td>%</td><td>テーブル</td><td class="src">S-55</td></tr>
+<tr><td class="id">TBL-002</td><td>fillfactor（B-tree インデックス）</td><td>90</td><td>—</td><td>%</td><td>インデックス</td><td class="src">S-55</td></tr>
+<tr><td class="id">TBL-003</td><td>toast_tuple_target</td><td>約 2040 バイト</td><td>128 バイト〜（ブロックサイズ − ヘッダ）。既定は 1 ブロックに 4 タプルが収まる値</td><td>バイト</td><td>テーブル</td><td class="src">S-55／S-25</td></tr>
+<tr><td class="id">TBL-004</td><td>parallel_workers</td><td>システム決定</td><td>0 以上。実際の数はこれより少なくなりうる</td><td>プロセス</td><td>テーブル</td><td class="src">S-55</td></tr>
+<tr><td class="id">TBL-005</td><td>autovacuum_enabled</td><td>true</td><td>true ／ false</td><td>—</td><td>テーブル</td><td class="src">S-55</td></tr>
+<tr><td class="id">TBL-006</td><td>vacuum_index_cleanup</td><td>AUTO</td><td>OFF ／ ON ／ AUTO（既定）</td><td>—</td><td>テーブル</td><td class="src">S-55</td></tr>
+<tr><td class="id">TBL-007</td><td>vacuum_truncate（テーブル）</td><td>システム既定</td><td>true ／ false</td><td>—</td><td>テーブル</td><td class="src">S-55</td></tr>
+<tr><td class="id">TBL-008</td><td>vacuum_max_eager_freeze_failure_rate（テーブル）</td><td>システム既定</td><td>0.0〜1.0</td><td>割合</td><td>テーブル</td><td class="src">S-55</td></tr>
+<tr><td class="id">TBL-009</td><td>user_catalog_table</td><td>false</td><td>true ／ false。論理レプリケーションで追加カタログとして扱う</td><td>—</td><td>テーブル</td><td class="src">S-55</td></tr>
+<tr><td class="id">TBL-010</td><td>テーブル単位の autovacuum_* 上書き</td><td>13 種</td><td>autovacuum_vacuum_threshold／_max_threshold／_scale_factor／_insert_threshold／_insert_scale_factor／autovacuum_analyze_threshold／_scale_factor／autovacuum_vacuum_cost_delay／_cost_limit／autovacuum_freeze_min_age／_max_age／_table_age／multixact 系</td><td>—</td><td>テーブル</td><td class="src">S-55</td></tr>
+<tr><td class="id">TBL-011</td><td>toast.* 格納パラメータ</td><td>本体と同名</td><td>toast.autovacuum_enabled 等。テーブル側に明示指定がない場合に TOAST テーブルの挙動を制御する</td><td>—</td><td>テーブル</td><td class="src">S-55</td></tr>
+<tr><td class="id">TBL-012</td><td>log_autovacuum_min_duration（テーブル）</td><td>システム既定</td><td>-1 または 0 以上</td><td>ms</td><td>テーブル</td><td class="src">S-55</td></tr>
+<tr><td class="id">TBL-013</td><td>TOAST_TUPLE_THRESHOLD</td><td>約 2kB</td><td>行の値がこれを超えると TOAST 処理が起動する</td><td>バイト</td><td>—</td><td class="src">S-25</td></tr>
+<tr><td class="id">TBL-014</td><td>TOAST_TUPLE_TARGET</td><td>約 2kB</td><td>行がこれより短くなるまで圧縮・外部退避を続ける</td><td>バイト</td><td>テーブル</td><td class="src">S-25</td></tr>
+<tr><td class="id">TBL-015</td><td>TOAST_MAX_CHUNK_SIZE</td><td>約 2000 バイト</td><td>1 ページに 4 チャンク行が収まるよう選ばれている</td><td>バイト</td><td>—</td><td class="src">S-25</td></tr>
+<tr><td class="id">TBL-016</td><td>TOAST 格納戦略</td><td>EXTENDED（大半の型の既定）</td><td>PLAIN（圧縮・外部退避なし）／ EXTENDED（両方）／ EXTERNAL（外部退避のみ）／ MAIN（圧縮のみ、最終手段で外部退避）</td><td>—</td><td>列</td><td class="src">S-25</td></tr>
+<tr><td class="id">TBL-017</td><td>TOAST 対応型の値の上限</td><td><strong>1GB</strong>（2^30 − 1 バイト）</td><td>varlena 長ワードの 2 ビットを使うための制限</td><td>バイト</td><td>列</td><td class="src">S-25</td></tr>
+<tr><td class="id">TBL-018</td><td>外部退避された列のヒープ上のサイズ</td><td>18 バイト（ポインタ）</td><td>—</td><td>バイト</td><td>—</td><td class="src">S-23</td></tr>
+<tr><td class="id">TBL-019</td><td>PageHeaderData</td><td>24 バイト</td><td>LSN、チェックサム、フラグ、pd_lower／pd_upper／pd_special 等</td><td>バイト</td><td>—</td><td class="src">S-24</td></tr>
+<tr><td class="id">TBL-020</td><td>ItemIdData（ラインポインタ）</td><td>4 バイト／個</td><td>(オフセット, 長さ) の組</td><td>バイト</td><td>—</td><td class="src">S-24</td></tr>
+<tr><td class="id">TBL-021</td><td>HeapTupleHeaderData</td><td><strong>多くの機種で 23 バイト</strong></td><td>固定ヘッダ。この後に NULL ビットマップ・OID・ユーザーデータが続く。t_hoff は MAXALIGN の倍数</td><td>バイト</td><td>—</td><td class="src">S-24</td></tr>
+<tr><td class="id">TBL-022</td><td>パーティション方式</td><td>RANGE ／ LIST ／ HASH</td><td>RANGE は下限を含み上限を含まない</td><td>—</td><td>テーブル</td><td class="src">S-35</td></tr>
+<tr><td class="id">TBL-023</td><td>パーティションの一意制約の制限</td><td>パーティションキーの全列を含む必要がある</td><td><span class="tag dt">要注意</span> パーティションキーに式・関数呼び出しを含められない</td><td>—</td><td>テーブル</td><td class="src">S-35</td></tr>
+<tr><td class="id">TBL-024</td><td>パーティションの排他制約の制限</td><td>パーティションキーの全列を等値で比較する必要がある</td><td><code>&amp;&amp;</code> 等では不可</td><td>—</td><td>テーブル</td><td class="src">S-35</td></tr>
+<tr><td class="id">TBL-025</td><td>BEFORE ROW トリガの制限</td><td>格納先パーティションを変更できない</td><td>INSERT の BEFORE ROW トリガ</td><td>—</td><td>テーブル</td><td class="src">S-35</td></tr>
+<tr><td class="id">TBL-026</td><td>一時／永続リレーションの混在</td><td><span class="tag na">不可</span></td><td>同一パーティションツリー内で混在できない。一時の場合は全メンバーが同一セッションのものである必要がある</td><td>—</td><td>テーブル</td><td class="src">S-35</td></tr>
+<tr><td class="id">TBL-027</td><td>DETACH PARTITION CONCURRENTLY のロック</td><td>SHARE UPDATE EXCLUSIVE</td><td>通常の DETACH は ACCESS EXCLUSIVE</td><td>—</td><td>テーブル</td><td class="src">S-35</td></tr>
+<tr class="grp"><td colspan="7">TYP｜データ型の諸元</td></tr>
+<tr><td class="id">TYP-001</td><td>smallint（int2）</td><td>2 バイト</td><td>-32768 〜 +32767</td><td>バイト</td><td>列</td><td class="src">S-43</td></tr>
+<tr><td class="id">TYP-002</td><td>integer（int4）</td><td>4 バイト</td><td>-2147483648 〜 +2147483647</td><td>バイト</td><td>列</td><td class="src">S-43</td></tr>
+<tr><td class="id">TYP-003</td><td>bigint（int8）</td><td>8 バイト</td><td>-9223372036854775808 〜 +9223372036854775807</td><td>バイト</td><td>列</td><td class="src">S-43</td></tr>
+<tr><td class="id">TYP-004</td><td>numeric / decimal</td><td>可変長</td><td>小数点前 131072 桁・後 16383 桁まで。<strong>明示できる精度 p は最大 1000</strong>、スケール s は -1000〜1000</td><td>—</td><td>列</td><td class="src">S-43</td></tr>
+<tr><td class="id">TYP-005</td><td>real（float4）</td><td>4 バイト</td><td>精度 6 桁</td><td>バイト</td><td>列</td><td class="src">S-43</td></tr>
+<tr><td class="id">TYP-006</td><td>double precision（float8）</td><td>8 バイト</td><td>精度 15 桁</td><td>バイト</td><td>列</td><td class="src">S-43</td></tr>
+<tr><td class="id">TYP-007</td><td>smallserial / serial / bigserial</td><td>2 / 4 / 8 バイト</td><td>1〜32767 ／ 1〜2147483647 ／ 1〜9223372036854775807</td><td>バイト</td><td>列</td><td class="src">S-43</td></tr>
+<tr><td class="id">TYP-008</td><td>NaN の扱い</td><td>NaN 同士は等しく、すべての非 NaN 値より大きい</td><td>並べ替えと木構造インデックスにおける扱い</td><td>—</td><td>—</td><td class="src">S-43</td></tr>
+<tr><td class="id">TYP-009</td><td>シーケンスの欠番</td><td>発生しうる</td><td><strong>挿入トランザクションがロールバックしても採番済みの値は消費される</strong></td><td>—</td><td>—</td><td class="src">S-43</td></tr>
+<tr><td class="id">TYP-010</td><td>timestamp [without time zone]</td><td>8 バイト</td><td>4713 BC 〜 294276 AD、解像度 1 マイクロ秒</td><td>バイト</td><td>列</td><td class="src">S-44</td></tr>
+<tr><td class="id">TYP-011</td><td>timestamp with time zone（timestamptz）</td><td>8 バイト</td><td>同上。<span class="tag dt">要注意</span> <strong>内部は UTC で保存し、タイムゾーン自体は保持しない</strong></td><td>バイト</td><td>列</td><td class="src">S-44</td></tr>
+<tr><td class="id">TYP-012</td><td>date</td><td>4 バイト</td><td>4713 BC 〜 5874897 AD、解像度 1 日</td><td>バイト</td><td>列</td><td class="src">S-44</td></tr>
+<tr><td class="id">TYP-013</td><td>time [without time zone]</td><td>8 バイト</td><td>00:00:00 〜 24:00:00、解像度 1 マイクロ秒</td><td>バイト</td><td>列</td><td class="src">S-44</td></tr>
+<tr><td class="id">TYP-014</td><td>time with time zone</td><td>12 バイト</td><td>00:00:00+1559 〜 24:00:00-1559</td><td>バイト</td><td>列</td><td class="src">S-44</td></tr>
+<tr><td class="id">TYP-015</td><td>interval</td><td>16 バイト</td><td>±178000000 年。<strong>内部は「月・日・マイクロ秒」の 3 フィールド</strong></td><td>バイト</td><td>列</td><td class="src">S-44</td></tr>
+<tr><td class="id">TYP-016</td><td>character / character varying / text</td><td>可変長</td><td>1 列 1GB まで。<strong>varchar(n) と text の内部表現・性能に実質的な差はない</strong></td><td>—</td><td>列</td><td class="src">S-42／S-23</td></tr>
+<tr><td class="id">TYP-017</td><td>bytea</td><td>可変長</td><td>1 列 1GB まで</td><td>—</td><td>列</td><td class="src">S-42</td></tr>
+<tr><td class="id">TYP-018</td><td>boolean</td><td>—</td><td>true ／ false ／ NULL。<strong>PostgreSQL の bit 型は別物（ビット列）</strong></td><td>—</td><td>列</td><td class="src">S-42</td></tr>
+<tr><td class="id">TYP-019</td><td>json</td><td>—</td><td>入力テキストの正確な複製を保持。空白・キー順序・重複キーを保持。<span class="tag na">インデックス不可</span></td><td>—</td><td>列</td><td class="src">S-45</td></tr>
+<tr><td class="id">TYP-020</td><td>jsonb</td><td>—</td><td>分解済みバイナリ。空白・キー順序を保持せず、重複キーは最後の値のみ。<strong>GIN インデックス可</strong></td><td>—</td><td>列</td><td class="src">S-45</td></tr>
+<tr><td class="id">TYP-021</td><td>GIN jsonb_ops（既定）</td><td>—</td><td><code>?</code>／<code>?|</code>／<code>?&amp;</code>／<code>@&gt;</code>／<code>@?</code>／<code>@@</code> に対応。柔軟だがサイズが大きい</td><td>—</td><td>インデックス</td><td class="src">S-45</td></tr>
+<tr><td class="id">TYP-022</td><td>GIN jsonb_path_ops</td><td>—</td><td><code>@&gt;</code>／<code>@?</code>／<code>@@</code> のみ。<strong>通常はるかに小さく検索の特異性も良い</strong>。空の構造を効率的に索引できない</td><td>—</td><td>インデックス</td><td class="src">S-45</td></tr>
+<tr><td class="id">TYP-023</td><td>uuid</td><td>16 バイト</td><td><span class="tag">18 新</span> uuidv7()（時刻順 UUID）が追加された</td><td>バイト</td><td>列</td><td class="src">S-42／S-05</td></tr>
+<tr><td class="id">TYP-024</td><td>xml</td><td>可変長</td><td>—</td><td>—</td><td>列</td><td class="src">S-42</td></tr>
+<tr><td class="id">TYP-025</td><td>幾何型</td><td>point／line／lseg／box／path／polygon／circle</td><td>GiST・SP-GiST で索引できる</td><td>—</td><td>列</td><td class="src">S-42</td></tr>
+<tr><td class="id">TYP-026</td><td>ネットワーク型</td><td>inet／cidr／macaddr／macaddr8</td><td>—</td><td>—</td><td>列</td><td class="src">S-42</td></tr>
+<tr><td class="id">TYP-027</td><td>全文検索型</td><td>tsvector／tsquery</td><td>GIN・GiST で索引できる</td><td>—</td><td>列</td><td class="src">S-42</td></tr>
+<tr><td class="id">TYP-028</td><td>pg_lsn / pg_snapshot</td><td>—</td><td>txid_snapshot は非推奨（pg_snapshot を使う）</td><td>—</td><td>列</td><td class="src">S-42</td></tr>
+<tr><td class="id">TYP-029</td><td>配列・範囲型・多重範囲型・複合型・列挙型・ドメイン</td><td>—</td><td>すべての型に配列型が自動生成される</td><td>—</td><td>列</td><td class="src">S-42</td></tr>
+<tr><td class="id">TYP-030</td><td>照合順序プロバイダ</td><td>libc（initdb 既定）／ icu ／ builtin</td><td>icu は外部 ICU ライブラリの名前付きコレータに対応する</td><td>—</td><td>データベース／列</td><td class="src">S-41／S-56</td></tr>
+<tr><td class="id">TYP-031</td><td>組み込み照合順序</td><td>unicode／ucs_basic／pg_unicode_fast／pg_c_utf8／C／POSIX／default</td><td>unicode は ICU が必要。ucs_basic・pg_unicode_fast・pg_c_utf8 は UTF8 のみ</td><td>—</td><td>列</td><td class="src">S-41</td></tr>
+<tr><td class="id">TYP-032</td><td>非決定的照合順序</td><td>deterministic = false で作成</td><td><span class="tag dt">要注意</span> <strong>B-tree は非決定的照合順序のインデックスで重複排除（deduplication）を使えない</strong></td><td>—</td><td>列</td><td class="src">S-41</td></tr>
+<tr><td class="id">TYP-033</td><td>大文字小文字を区別しない比較</td><td><span class="tag na">既定ではできない</span></td><td>対応は ①lower() ＋式インデックス ②citext 拡張 ③ICU の非決定的照合順序</td><td>—</td><td>—</td><td class="src">S-41／S-40</td></tr>
+<tr><td class="id">TYP-034</td><td>インデックス種別</td><td>B-tree（既定）／Hash／GiST／SP-GiST/GIN／BRIN</td><td><strong>クラスタ化インデックスに相当するものは存在しない</strong></td><td>—</td><td>インデックス</td><td class="src">S-28</td></tr>
+<tr><td class="id">TYP-035</td><td>インデックスオンリースキャンの成立条件</td><td>可視性マップが最新であること</td><td><strong>VACUUM が回っていないと成立しない</strong></td><td>—</td><td>—</td><td class="src">S-27／S-28</td></tr>
+<tr><td class="id">TYP-036</td><td>スキップスキャン</td><td><span class="tag">18 新</span></td><td>複合 B-tree インデックスの先頭列に等値条件がない場合でも利用できる場面が拡大</td><td>—</td><td>インデックス</td><td class="src">S-03／S-05</td></tr>
+<tr class="grp"><td colspan="7">LIM｜上限値・制約</td></tr>
+<tr><td class="id">LIM-001</td><td>データベースサイズ</td><td>無制限</td><td>—</td><td>—</td><td>クラスタ</td><td class="src">S-23</td></tr>
+<tr><td class="id">LIM-002</td><td>データベース数</td><td>4,294,950,911</td><td>—</td><td>個</td><td>クラスタ</td><td class="src">S-23</td></tr>
+<tr><td class="id">LIM-003</td><td>データベースあたりのリレーション数</td><td>1,431,650,303</td><td>—</td><td>個</td><td>データベース</td><td class="src">S-23</td></tr>
+<tr><td class="id">LIM-004</td><td>リレーションサイズ</td><td><strong>32TB</strong></td><td>既定の BLCKSZ（8192 バイト）の場合</td><td>バイト</td><td>テーブル</td><td class="src">S-23</td></tr>
+<tr><td class="id">LIM-005</td><td>テーブルあたりの行数</td><td>4,294,967,295 ページに収まるタプル数</td><td>—</td><td>行</td><td>テーブル</td><td class="src">S-23</td></tr>
+<tr><td class="id">LIM-006</td><td>テーブルあたりの列数</td><td><strong>1,600</strong></td><td>タプルが 1 つの 8192 バイトヒープページに収まる必要があるためさらに制限される。<strong>削除済み列も算入される</strong></td><td>列</td><td>テーブル</td><td class="src">S-23</td></tr>
+<tr><td class="id">LIM-007</td><td>結果セットの列数</td><td>1,664</td><td>—</td><td>列</td><td>—</td><td class="src">S-23</td></tr>
+<tr><td class="id">LIM-008</td><td>フィールドサイズ</td><td><strong>1GB</strong></td><td>—</td><td>バイト</td><td>列</td><td class="src">S-23</td></tr>
+<tr><td class="id">LIM-009</td><td>テーブルあたりのインデックス数</td><td>無制限</td><td>データベースあたりの最大リレーション数に制約される</td><td>個</td><td>テーブル</td><td class="src">S-23</td></tr>
+<tr><td class="id">LIM-010</td><td>インデックスあたりの列数</td><td>32</td><td>再コンパイルで増やせる</td><td>列</td><td>インデックス</td><td class="src">S-23</td></tr>
+<tr><td class="id">LIM-011</td><td>パーティションキーの列数</td><td>32</td><td>再コンパイルで増やせる</td><td>列</td><td>テーブル</td><td class="src">S-23</td></tr>
+<tr><td class="id">LIM-012</td><td>識別子長</td><td><strong>63 バイト</strong></td><td>再コンパイルで増やせる</td><td>バイト</td><td>—</td><td class="src">S-23</td></tr>
+<tr><td class="id">LIM-013</td><td>関数の引数の数</td><td>100</td><td>再コンパイルで増やせる</td><td>個</td><td>—</td><td class="src">S-23</td></tr>
+<tr><td class="id">LIM-014</td><td>クエリパラメータ数</td><td>65,535</td><td>—</td><td>個</td><td>—</td><td class="src">S-23</td></tr>
+<tr><td class="id">LIM-015</td><td>テーブルあたりの外部格納値</td><td>理論上 2^32 個</td><td>32 ビット OID による制限</td><td>個</td><td>テーブル</td><td class="src">S-23</td></tr>
+<tr><td class="id">LIM-016</td><td>共有ロックテーブルの容量</td><td>max_locks_per_transaction ×（プロセス数＋準備済みトランザクション数）</td><td>行ロックは対象外</td><td>個</td><td>クラスタ</td><td class="src">S-20</td></tr>
+<tr class="grp"><td colspan="7">EXT｜拡張モジュール・運用ツール</td></tr>
+<tr><td class="id">EXT-001</td><td>同梱 contrib モジュール数</td><td>50 種</td><td>amcheck／auto_explain／pg_stat_statements／postgres_fdw／pg_trgm／pgcrypto／pgstattuple ほか</td><td>個</td><td>データベース</td><td class="src">S-40</td></tr>
+<tr><td class="id">EXT-002</td><td>pg_overexplain</td><td><span class="tag">18 新</span></td><td>EXPLAIN でさらに詳細な情報を出力（DEBUG／RANGE_TABLE オプション）</td><td>—</td><td>データベース</td><td class="src">S-40</td></tr>
+<tr><td class="id">EXT-003</td><td>信頼された拡張（trusted）</td><td>20 種</td><td>btree_gin／btree_gist／citext／cube／dict_int／fuzzystrmatch／hstore／intarray／isn／lo／ltree／pgcrypto／pg_trgm／seg／tablefunc／tcn／tsm_system_rows／tsm_system_time／unaccent／uuid-ossp</td><td>個</td><td>データベース</td><td class="src">S-40</td></tr>
+<tr><td class="id">EXT-004</td><td>pg_stat_statements.max</td><td>5000</td><td>サーバー起動時のみ設定可</td><td>件</td><td>再起動</td><td class="src">S-52</td></tr>
+<tr><td class="id">EXT-005</td><td>pg_stat_statements.track</td><td>top</td><td>top（既定）／ all（ネストを含む）／ none</td><td>—</td><td>スーパーユーザー</td><td class="src">S-52</td></tr>
+<tr><td class="id">EXT-006</td><td>pg_stat_statements.track_utility</td><td>on</td><td>on ／ off</td><td>—</td><td>スーパーユーザー</td><td class="src">S-52</td></tr>
+<tr><td class="id">EXT-007</td><td>pg_stat_statements.track_planning</td><td>off</td><td>on ／ off。オーバーヘッドがある</td><td>—</td><td>スーパーユーザー</td><td class="src">S-52</td></tr>
+<tr><td class="id">EXT-008</td><td>pg_stat_statements.save</td><td>on</td><td>on ／ off</td><td>—</td><td>再起動</td><td class="src">S-52</td></tr>
+<tr><td class="id">EXT-009</td><td>pg_stat_statements の queryid の安定性</td><td><span class="tag dt">要注意</span></td><td><strong>メジャーバージョン間で安定することは保証されない</strong>。同一アーキテクチャのマイナー間では安定。論理レプリケーションには使えない</td><td>—</td><td>—</td><td class="src">S-52</td></tr>
+<tr><td class="id">EXT-010</td><td>pg_stat_statements の閲覧権限</td><td>スーパーユーザーと pg_read_all_stats</td><td>他ユーザーの SQL テキストと queryid の閲覧にはこれらが必要</td><td>—</td><td>ロール</td><td class="src">S-52</td></tr>
+<tr><td class="id">EXT-011</td><td>pg_upgrade の対応ソースバージョン</td><td><strong>9.2.X 以降</strong></td><td>現行メジャーリリースまで（スナップショット・ベータを含む）</td><td>—</td><td>クラスタ</td><td class="src">S-39</td></tr>
+<tr><td class="id">EXT-012</td><td>pg_upgrade の転送モード</td><td>--copy（既定）</td><td>--link（最速・同一 FS 必須・新クラスタ起動後は旧が不安全）／--clone（reflink 対応 FS）／--copy-file-range（Linux・FreeBSD）／--swap（最速・破壊的）</td><td>—</td><td>クラスタ</td><td class="src">S-39</td></tr>
+<tr><td class="id">EXT-013</td><td>pg_upgrade --jobs</td><td>1</td><td>CPU コア数を出発点にする</td><td>並列度</td><td>クラスタ</td><td class="src">S-39</td></tr>
+<tr><td class="id">EXT-014</td><td>pg_upgrade の既定ポート</td><td>50432</td><td>誤接続を避けるため</td><td>—</td><td>クラスタ</td><td class="src">S-39</td></tr>
+<tr><td class="id">EXT-015</td><td>pg_upgrade の統計移行</td><td><span class="tag">18 新</span> 既定で移行する</td><td>--no-statistics で抑止。<strong>CREATE STATISTICS による統計、拡張が追加した統計、累積統計は移行されない</strong></td><td>—</td><td>クラスタ</td><td class="src">S-39</td></tr>
+<tr><td class="id">EXT-016</td><td>pg_upgrade 後の必須作業</td><td>vacuumdb --all --analyze-in-stages --missing-stats-only ／ vacuumdb --all --analyze-only</td><td>実行しないと実行計画が劣化する</td><td>—</td><td>クラスタ</td><td class="src">S-39</td></tr>
+<tr><td class="id">EXT-017</td><td>pg_upgrade --set-char-signedness</td><td><span class="tag">18 新</span></td><td>signed ／ unsigned。プラットフォーム間の移行で明示する</td><td>—</td><td>クラスタ</td><td class="src">S-39</td></tr>
+<tr><td class="id">EXT-018</td><td>pg_upgrade --sync-method</td><td>fsync</td><td>fsync（既定）／ syncfs。<strong>--swap では fsync が推奨</strong></td><td>—</td><td>クラスタ</td><td class="src">S-39</td></tr>
+<tr><td class="id">EXT-019</td><td>pg_upgrade でアップグレードできない型</td><td>reg* 型 8 種</td><td>regcollation／regconfig／regdictionary／regnamespace／regoper／regoperator／regproc／regprocedure（<strong>regclass・regrole・regtype は可</strong>）</td><td>—</td><td>列</td><td class="src">S-39</td></tr>
+<tr><td class="id">EXT-020</td><td>pg_upgrade と論理レプリケーションスロット</td><td>17.0 以降は論理スロットのみコピー</td><td><strong>16 以前からはスロットが一切コピーされない</strong>。物理スロットは常に手動再作成</td><td>—</td><td>クラスタ</td><td class="src">S-39</td></tr>
+<tr><td class="id">EXT-021</td><td>pg_upgrade のセキュリティ警告</td><td>—</td><td>「クラスタのアップグレードは、ソース側スーパーユーザーが選んだ任意のコードを移行先で実行させる」</td><td>—</td><td>—</td><td class="src">S-39</td></tr>
+<tr><td class="id">EXT-022</td><td>pg_dump／pg_restore のセキュリティ警告</td><td>—</td><td>「ダンプの復元は、復元先でソース側スーパーユーザーが選んだ任意のコードを実行させる。部分ダンプ・部分復元でもこれは制限されない」</td><td>—</td><td>—</td><td class="src">S-54</td></tr>
+<tr><td class="id">EXT-023</td><td>18.6 で必要になる追加作業</td><td>6 項目</td><td><span class="tag dt">要対応</span> output_plugin_libraries の設定／pgcrypto の PGP 復号オプション／psql の COPY FROM STDIN のデータ終端行／GIN インデックスを持つテーブルの reltuples 確認／btree_gist・ltree の REINDEX／18.2 より前からの更新は 18.2 のノートも参照</td><td>—</td><td>クラスタ</td><td class="src">S-04</td></tr>
+<tr><td class="id">EXT-024</td><td>主な外部ツール（調査対象外）</td><td>—</td><td>PostGIS／pgvector／TimescaleDB／Citus／pg_repack／pg_cron／pgaudit／pg_hint_plan／PgBouncer／pgpool-II／Patroni／repmgr／pg_auto_failover／pgBackRest／Barman</td><td>—</td><td>—</td><td class="src">—</td></tr>
+<tr class="grp"><td colspan="7">MSC｜SQL Server との既定値・仕様の差分</td></tr>
+<tr><td class="id">MSC-001</td><td>インスタンスの単位</td><td>クラスタ（1 データディレクトリ＋1 ポート）</td><td><span class="tag ms">SQL Server</span> インスタンス（名前付き／既定）</td><td>—</td><td>—</td><td class="src">S-01／S-60</td></tr>
+<tr><td class="id">MSC-002</td><td>クロスデータベースクエリ</td><td><span class="tag na">不可</span></td><td><span class="tag ms">SQL Server</span> 3 部構成名で可能。PostgreSQL では postgres_fdw／dblink が必要</td><td>—</td><td>—</td><td class="src">S-01</td></tr>
+<tr><td class="id">MSC-003</td><td>tempdb 相当</td><td><span class="tag na">存在しない</span></td><td>一時表は接続ごとの一時スキーマ、ソート溢れは base/pgsql_tmp（temp_tablespaces で移動可）</td><td>—</td><td>—</td><td class="src">S-11</td></tr>
+<tr><td class="id">MSC-004</td><td>復旧モデル</td><td><span class="tag na">存在しない</span>（常に FULL 相当）</td><td><span class="tag ms">SQL Server</span> SIMPLE／FULL／BULK_LOGGED をデータベース単位で選択</td><td>—</td><td>—</td><td class="src">S-13／S-62</td></tr>
+<tr><td class="id">MSC-005</td><td>トランザクションログの単位</td><td>クラスタ全体で 1 系列（pg_wal）</td><td><span class="tag ms">SQL Server</span> データベースごと（.ldf）</td><td>—</td><td>—</td><td class="src">S-13／S-62</td></tr>
+<tr><td class="id">MSC-006</td><td>ログバックアップ未取得時の挙動</td><td>該当なし（チェックポイントで自動再利用）</td><td><span class="tag ms">SQL Server</span> FULL でログバックアップを取らないとログが増え続ける</td><td>—</td><td>—</td><td class="src">S-49／S-62</td></tr>
+<tr><td class="id">MSC-007</td><td>pg_wal 枯渇の主原因</td><td>アーカイブ失敗／レプリケーションスロット滞留</td><td><span class="tag dt">要対応</span> max_slot_wal_keep_size の設定が必須</td><td>—</td><td>—</td><td class="src">S-14／S-49</td></tr>
+<tr><td class="id">MSC-008</td><td>既定の分離レベル</td><td>Read Committed（行バージョンで実装、ブロックしない）</td><td><span class="tag ms">SQL Server</span> READ COMMITTED（RCSI OFF が既定で共有ロック実装）</td><td>—</td><td>—</td><td class="src">S-26／S-61</td></tr>
+<tr><td class="id">MSC-009</td><td>SNAPSHOT 分離</td><td>REPEATABLE READ が相当（事前設定不要）</td><td><span class="tag ms">SQL Server</span> 独立レベル。ALLOW_SNAPSHOT_ISOLATION が必要。バージョンストアは tempdb</td><td>—</td><td>—</td><td class="src">S-26／S-61</td></tr>
+<tr><td class="id">MSC-010</td><td>SERIALIZABLE の実装</td><td>SSI（述語ロック）。読み取りをブロックしない</td><td><span class="tag ms">SQL Server</span> キー範囲ロック。HOLDLOCK 相当で並行性が低い</td><td>—</td><td>—</td><td class="src">S-26／S-61</td></tr>
+<tr><td class="id">MSC-011</td><td>NOLOCK 相当</td><td><span class="tag na">存在せず不要</span></td><td>MVCC により読み取りが書き込みをブロックしない</td><td>—</td><td>—</td><td class="src">S-26</td></tr>
+<tr><td class="id">MSC-012</td><td>行サイズ上限</td><td>明示的上限なし（TOAST が外部化）</td><td><span class="tag ms">SQL Server</span> <strong>8,060 バイト</strong>（行オーバーフロー記憶域、行内に 24 バイトのルート）</td><td>バイト</td><td>—</td><td class="src">S-25／S-60</td></tr>
+<tr><td class="id">MSC-013</td><td>テーブルあたりの列数</td><td>1,600</td><td><span class="tag ms">SQL Server</span> 1,024（スパース列セット使用時 30,000）</td><td>列</td><td>—</td><td class="src">S-23／S-60</td></tr>
+<tr><td class="id">MSC-014</td><td>識別子長</td><td>63 バイト</td><td><span class="tag ms">SQL Server</span> 128 文字</td><td>—</td><td>—</td><td class="src">S-23／S-60</td></tr>
+<tr><td class="id">MSC-015</td><td>インデックスキーのサイズ上限</td><td>規定なし（ページに収まること）</td><td><span class="tag ms">SQL Server</span> クラスタ化 900 バイト／非クラスタ化 1,700 バイト</td><td>バイト</td><td>—</td><td class="src">S-60</td></tr>
+<tr><td class="id">MSC-016</td><td>パーティション数上限</td><td>規定上限なし</td><td><span class="tag ms">SQL Server</span> 15,000。ただし PostgreSQL は計画時間とロック数が実務上の制約になる</td><td>個</td><td>—</td><td class="src">S-35／S-60</td></tr>
+<tr><td class="id">MSC-017</td><td>クラスタ化インデックス</td><td><span class="tag na">存在しない</span></td><td>テーブルは常にヒープ。CLUSTER は一度きりの並べ替え（ACCESS EXCLUSIVE）</td><td>—</td><td>—</td><td class="src">S-28</td></tr>
+<tr><td class="id">MSC-018</td><td>列ストアインデックス</td><td><span class="tag na">組み込みでは存在しない</span></td><td>BRIN・パーティショニング・外部拡張で代替</td><td>—</td><td>—</td><td class="src">S-28</td></tr>
+<tr><td class="id">MSC-019</td><td>ロックエスカレーション</td><td><span class="tag na">存在しない</span></td><td><span class="tag ms">SQL Server</span> 行→ページ→テーブルへ昇格する</td><td>—</td><td>—</td><td class="src">S-20</td></tr>
+<tr><td class="id">MSC-020</td><td>メモリ上限の設定</td><td><span class="tag na">存在しない</span></td><td>shared_buffers（既定 128MB）＋ OS ページキャッシュの二段構え。<span class="tag ms">SQL Server</span> max server memory</td><td>—</td><td>—</td><td class="src">S-11</td></tr>
+<tr><td class="id">MSC-021</td><td>並列度の制御</td><td>max_parallel_workers_per_gather（既定 2）</td><td><span class="tag ms">SQL Server</span> MAXDOP</td><td>プロセス</td><td>—</td><td class="src">S-11</td></tr>
+<tr><td class="id">MSC-022</td><td>クエリヒント</td><td><span class="tag na">存在しない</span></td><td><span class="tag ms">SQL Server</span> OPTION 句・テーブルヒント・プランガイド</td><td>—</td><td>—</td><td class="src">S-15</td></tr>
+<tr><td class="id">MSC-023</td><td>クエリストア相当</td><td><span class="tag na">存在しない</span></td><td>pg_stat_statements は集計のみ。計画の保存・強制は不可</td><td>—</td><td>—</td><td class="src">S-52</td></tr>
+<tr><td class="id">MSC-024</td><td>ジョブスケジューラ</td><td><span class="tag na">存在しない</span></td><td><span class="tag ms">SQL Server</span> SQL Server Agent。OS スケジューラか pg_cron で代替</td><td>—</td><td>—</td><td class="src">—</td></tr>
+<tr><td class="id">MSC-025</td><td>DBCC CHECKDB 相当</td><td><span class="tag na">完全な相当なし</span></td><td>amcheck／pg_amcheck ＋ データチェックサム（18 の initdb 既定で有効）</td><td>—</td><td>—</td><td class="src">S-40／S-03</td></tr>
+<tr><td class="id">MSC-026</td><td>TDE（透過的データ暗号化）</td><td><span class="tag na">コミュニティ版には存在しない</span></td><td>ファイルシステム／ストレージ暗号化、または商用ディストリビューションで対応</td><td>—</td><td>—</td><td class="src">—</td></tr>
+<tr><td class="id">MSC-027</td><td>監査機能</td><td><span class="tag na">組み込みでは存在しない</span></td><td>ログ設定（log_statement 等）か pgaudit 拡張（調査対象外）</td><td>—</td><td>—</td><td class="src">S-16</td></tr>
+<tr><td class="id">MSC-028</td><td>バックアップの実行方法</td><td>外部コマンド（pg_dump／pg_basebackup）</td><td><span class="tag ms">SQL Server</span> BACKUP DATABASE（T-SQL）</td><td>—</td><td>—</td><td class="src">S-34／S-53</td></tr>
+<tr><td class="id">MSC-029</td><td>単一データベースの巻き戻し</td><td><span class="tag na">不可</span>（物理・PITR はクラスタ単位）</td><td><span class="tag ms">SQL Server</span> データベース単位で可能</td><td>—</td><td>—</td><td class="src">S-34</td></tr>
+<tr><td class="id">MSC-030</td><td>バックアップの暗号化</td><td><span class="tag na">組み込みでは非対応</span></td><td><span class="tag ms">SQL Server</span> バックアップ暗号化に対応</td><td>—</td><td>—</td><td class="src">S-53</td></tr>
+<tr><td class="id">MSC-031</td><td>自動フェイルオーバー</td><td><span class="tag na">組み込みでは非対応</span></td><td><span class="tag ms">SQL Server</span> Always On AG（同期コミット＋自動フェイルオーバーモード、WSFC 必須）</td><td>—</td><td>—</td><td class="src">S-29／S-63</td></tr>
+<tr><td class="id">MSC-032</td><td>レプリカ数</td><td>max_wal_senders（既定 10）で制御。カスケード可</td><td><span class="tag ms">SQL Server</span> プライマリ 1＋セカンダリ最大 8。<strong>同期コミットはプライマリ含め最大 5</strong></td><td>台</td><td>—</td><td class="src">S-14／S-63</td></tr>
+<tr><td class="id">MSC-033</td><td>接続切り替えの仕組み</td><td><span class="tag na">組み込みでは存在しない</span></td><td><span class="tag ms">SQL Server</span> 可用性グループリスナー（VNN＋VIP）。PostgreSQL は libpq 複数ホスト指定か外部 LB</td><td>—</td><td>—</td><td class="src">S-63</td></tr>
+<tr><td class="id">MSC-034</td><td>自動ページ修復</td><td><span class="tag na">非対応</span></td><td><span class="tag ms">SQL Server</span> Always On AG で対応</td><td>—</td><td>—</td><td class="src">S-63</td></tr>
+<tr><td class="id">MSC-035</td><td>レプリケーションのセッションタイムアウト</td><td>wal_sender_timeout／wal_receiver_timeout 既定 60 秒</td><td><span class="tag ms">SQL Server</span> 既定 10 秒（最小 5 秒）</td><td>秒</td><td>—</td><td class="src">S-14／S-63</td></tr>
+<tr><td class="id">MSC-036</td><td>エディションによる機能差</td><td><span class="tag na">存在しない</span></td><td><span class="tag ms">SQL Server</span> Enterprise／Standard 等で機能と容量が異なる</td><td>—</td><td>—</td><td class="src">S-09／S-63</td></tr>
+<tr><td class="id">MSC-037</td><td>SQL Server の最新バージョン</td><td>—</td><td><span class="tag ms">SQL Server</span> <strong>SQL Server 2025（17.x）、2025-11-18 GA</strong>。Database Engine バージョン 17.0.1000.7</td><td>—</td><td>—</td><td class="src">S-64／S-65</td></tr>
+<tr><td class="id">MSC-038</td><td>識別子の大文字小文字</td><td><strong>非引用識別子は小文字に畳まれる</strong></td><td><span class="tag ms">SQL Server</span> 大文字小文字を保持し、照合順序で比較（既定の CI 照合順序なら区別しない）</td><td>—</td><td>—</td><td class="src">S-01</td></tr>
+<tr><td class="id">MSC-039</td><td>大文字小文字を区別しない照合順序</td><td><span class="tag na">既定では存在しない</span></td><td><span class="tag ms">SQL Server</span> Japanese_CI_AS など CI 照合順序が既定</td><td>—</td><td>—</td><td class="src">S-41</td></tr>
+<tr><td class="id">MSC-040</td><td>ストアドプロシージャのトランザクション制御</td><td>PROCEDURE のみ可能（FUNCTION は不可）</td><td><span class="tag ms">SQL Server</span> ストアドプロシージャで可能</td><td>—</td><td>—</td><td class="src">S-01</td></tr>
+<tr><td class="id">MSC-041</td><td>結果セットの返却</td><td>RETURNS TABLE／SETOF／REFCURSOR</td><td><span class="tag ms">SQL Server</span> プロシージャから直接返せる</td><td>—</td><td>—</td><td class="src">S-01</td></tr>
+</tbody>
+</table>
+</div>
+
+<footer>
+<p>第II編 パラメータシート（PG-PARAM-2026-01 v1.0）／作成日 2026-09-19。<br>
+すべての値は PostgreSQL 公式ドキュメント 18 系および Microsoft Learn（参照日 2026-09-19）に記載があるものだけを採用している。公式の記載を確認できなかった項目は第I編 第 27 章 27.2 に「未確認事項」として列挙し、本シートには収録していない。<strong>「一般的な出発点」として第0編に示した推奨値は公式の推奨値ではないため、本シートには収録していない。</strong>数値・仕様は変更される可能性があるため、適用前に別冊 出典一覧表の URL で最新の記載を確認すること。</p>
+</footer>
+
+<script>
+(function () {
+  var q = document.getElementById('q');
+  var grp = document.getElementById('grp');
+  var count = document.getElementById('count');
+  var rows = Array.prototype.slice.call(document.querySelectorAll('#ps tbody tr'));
+  var dataRows = rows.filter(function (r) { return !r.classList.contains('grp'); });
+  var groupRows = rows.filter(function (r) { return r.classList.contains('grp'); });
+  var total = document.getElementById('total');
+  if (total) { total.textContent = dataRows.length; }
+
+  function apply() {
+    var kw = (q.value || '').trim().toLowerCase();
+    var g = grp.value;
+    var shown = 0;
+    var groupHasVisible = {};
+    dataRows.forEach(function (r) {
+      var id = r.cells[0].textContent.trim();
+      var prefix = id.split('-')[0];
+      var text = r.textContent.toLowerCase();
+      var ok = (!g || prefix === g) && (!kw || text.indexOf(kw) !== -1);
+      r.style.display = ok ? '' : 'none';
+      if (ok) { shown++; groupHasVisible[prefix] = true; }
+    });
+    groupRows.forEach(function (r) {
+      var label = r.textContent.trim().split('\uFF5C')[0];
+      r.style.display = groupHasVisible[label] ? '' : 'none';
+    });
+    count.textContent = shown + ' / ' + dataRows.length + ' 件を表示';
+  }
+  q.addEventListener('input', apply);
+  grp.addEventListener('change', apply);
+  apply();
+})();
+</script>
+
+</div>
+</body>
+</html>
